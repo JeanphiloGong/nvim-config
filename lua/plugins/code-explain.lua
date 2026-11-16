@@ -16,18 +16,19 @@ return {
         callback = function(event)
           if vim.g.learning_wiki_enabled == false then return end
           local ok = pcall(vim.system, {
-            "python3", vim.fn.stdpath("config") .. "/tools/learning-wiki/wiki.py", "--vault", wiki_directory(),
+            "uv", "run", "--no-project", "--python", "3.12", "python",
+            vim.fn.stdpath("config") .. "/tools/learning-wiki/wiki.py", "--vault", wiki_directory(),
           }, { stdin = vim.json.encode(event.data), text = true }, function(result)
             if result.code ~= 0 then
               vim.schedule(function()
                 vim.notify("Learning Wiki update failed; explanation saved. "
-                  .. ((result.stderr or ""):match("[^\n]+") or "Check Python 3.11+ and the provider configuration."),
+                  .. ((result.stderr or ""):match("[^\n]+") or "Check uv, Python 3.12 and the provider configuration."),
                   vim.log.levels.WARN)
               end)
             end
           end)
           if not ok then
-            vim.notify("Could not start Learning Wiki; explanation saved. Check Python 3.11+ on PATH.", vim.log.levels.WARN)
+            vim.notify("Could not start Learning Wiki; explanation saved. Check uv on PATH and run uv python install 3.12.", vim.log.levels.WARN)
           end
         end,
       })

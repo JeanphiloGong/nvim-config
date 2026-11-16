@@ -170,8 +170,8 @@ local function request(path, project, question)
     vim.notify("Wait for this explanation to finish before asking again.", vim.log.levels.WARN)
     return
   end
-  if vim.fn.executable("python3") ~= 1 then
-    vim.notify("Python 3.11+ is required on PATH for code explanations.", vim.log.levels.ERROR)
+  if vim.fn.executable("uv") ~= 1 then
+    vim.notify("uv is required on PATH for code explanations. Run uv python install 3.12 to prepare Python.", vim.log.levels.ERROR)
     return
   end
 
@@ -192,7 +192,7 @@ local function request(path, project, question)
     vim.cmd("normal! zt")
   end
 
-  local ok, process = pcall(vim.system, { "python3", helper, "complete" }, {
+  local ok, process = pcall(vim.system, { "uv", "run", "--no-project", "--python", "3.12", "python", helper, "complete" }, {
     cwd = project,
     env = { CODEX_HOME = config.codex_home },
     stdin = vim.json.encode({ model = settings.model, effort = settings.effort, instructions = instructions, input = prompt }),
@@ -212,7 +212,7 @@ local function request(path, project, question)
       end
       local failure = job.error
       if not failure and (result.code ~= 0 or not job.completed) then
-        failure = ("Response stream ended before completion (API helper exit %d). The helper requires Python 3.11+."):format(result.code)
+        failure = ("Response stream ended before completion (API helper exit %d). Check uv and run uv python install 3.12."):format(result.code)
       end
       finish(path, failure)
     end)
@@ -307,14 +307,14 @@ function M.model(model, effort)
     vim.notify("Code explanation model: " .. settings.model .. " / " .. settings.effort)
     return
   end
-  if vim.fn.executable("python3") ~= 1 then
-    vim.notify("Python 3.11+ is required on PATH for code explanations.", vim.log.levels.ERROR)
+  if vim.fn.executable("uv") ~= 1 then
+    vim.notify("uv is required on PATH for code explanations. Run uv python install 3.12 to prepare Python.", vim.log.levels.ERROR)
     return
   end
-  vim.system({ "python3", helper, "models" }, { text = true, env = { CODEX_HOME = config.codex_home } }, function(result)
+  vim.system({ "uv", "run", "--no-project", "--python", "3.12", "python", helper, "models" }, { text = true, env = { CODEX_HOME = config.codex_home } }, function(result)
     vim.schedule(function()
       if result.stdout == "" then
-        vim.notify("Model lookup failed. Python 3.11+ and an API-key provider are required.", vim.log.levels.ERROR)
+        vim.notify("Model lookup failed. uv, Python 3.12 and an API-key provider are required.", vim.log.levels.ERROR)
         return
       end
       local response = vim.json.decode(result.stdout)

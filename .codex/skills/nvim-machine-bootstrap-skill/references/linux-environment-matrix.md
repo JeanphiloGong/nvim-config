@@ -31,6 +31,7 @@ bootstrap checklist, not permission to overwrite a workstation.
 | Build tools | `make` plus a C compiler | `make --version`, `cc --version` |
 | Search tools | `rg` plus `fd` or `fdfind` | `rg --version`, `fd --version` or `fdfind --version` |
 | tmux state | `jq`, `awk`, `ps`, `free` | command checks |
+| Code explanations / Learning Wiki | uv on `PATH`, uv-managed Python 3.12 | `uv run --no-project --python 3.12 python --version` |
 
 ## Baseline Packages
 

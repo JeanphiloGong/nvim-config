@@ -18,6 +18,8 @@ local ok, err = xpcall(function()
   vim.env.CODE_EXPLAIN_TEST_WIKI = temp .. "/wiki-snapshot"
   vim.fn.writefile({
     "#!/bin/sh",
+    '[ "$1" = run ] && [ "$2" = --no-project ] && [ "$3" = --python ] && [ "$4" = 3.12 ] && [ "$5" = python ] || exit 8',
+    'shift 5',
     'if [ ! -f "$1" ]; then exit 9; fi',
     'if [ "$2" != complete ]; then',
     '  cat > "$CODE_EXPLAIN_TEST_WIKI"',
@@ -28,8 +30,8 @@ local ok, err = xpcall(function()
     'fi',
     "cat > /dev/null",
     "printf '%s\\n' '{\"type\":\"delta\",\"text\":\"Configured plugin answer.\"}' '{\"type\":\"done\"}'",
-  }, temp .. "/bin/python3")
-  vim.fn.setfperm(temp .. "/bin/python3", "rwx------")
+  }, temp .. "/bin/uv")
+  vim.fn.setfperm(temp .. "/bin/uv", "rwx------")
   local source = temp .. "/project/example.go"
   vim.cmd.edit(vim.fn.fnameescape(source))
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "func example() string {", '    return "value"', "}", "// outside" })

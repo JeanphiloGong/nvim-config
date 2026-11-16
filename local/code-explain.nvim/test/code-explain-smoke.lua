@@ -38,6 +38,8 @@ local ok, err = xpcall(function()
   vim.env.CODE_EXPLAIN_TEST_ARGS = temp .. "/args"
   vim.env.CODE_EXPLAIN_TEST_PROMPT = temp .. "/prompt"
   vim.fn.writefile(vim.split([=[#!/bin/sh
+[ "$1" = run ] && [ "$2" = --no-project ] && [ "$3" = --python ] && [ "$4" = 3.12 ] && [ "$5" = python ] || exit 8
+shift 5
 printf '%s\n' "$@" > "$CODE_EXPLAIN_TEST_ARGS"
 pwd > "$CODE_EXPLAIN_TEST_ARGS.cwd"
 printf '%s\n' "$CODEX_HOME" > "$CODE_EXPLAIN_TEST_ARGS.codex-home"
@@ -63,8 +65,8 @@ if [ "$CODE_EXPLAIN_TEST_FAIL" = 1 ]; then
 fi
 printf '{"type":"delta","text":"%s"}\n' "${CODE_EXPLAIN_TEST_ANSWER:-A saved explanation of Resolve.}"
 printf '%s\n' '{"type":"done"}'
-]=], "\n"), bin .. "/python3")
-  vim.fn.setfperm(bin .. "/python3", "rwx------")
+]=], "\n"), bin .. "/uv")
+  vim.fn.setfperm(bin .. "/uv", "rwx------")
   vim.fn.writefile({ "package example", "// original disk contents" }, source)
 
   vim.opt.rtp:prepend(plugin_dir)
@@ -237,7 +239,7 @@ printf '%s\n' '{"type":"done"}'
   local before_model_error = #notices
   vim.cmd.CodeExplainModel()
   assert(vim.wait(5000, function() return #notices > before_model_error end, 10), "Model-list process failure was not reported")
-  contains(notices[#notices], "Python 3.11+")
+  contains(notices[#notices], "Python 3.12")
   vim.env.CODE_EXPLAIN_TEST_MODELS_EMPTY = nil
 
   local restart_script = temp .. "/restart.lua"
@@ -336,15 +338,15 @@ vim.cmd("qa!")
   print("Setup options, Codex home, and prompt edits work without the owner's configuration: OK")
 
   local before_missing = #notices
-  vim.fn.rename(bin .. "/python3", bin .. "/python3-disabled")
+  vim.fn.rename(bin .. "/uv", bin .. "/uv-disabled")
   vim.env.PATH = bin
   vim.cmd("1,3CodeExplain")
-  contains(notices[before_missing + 1], "Python 3.11+")
-  assert(pcall(vim.cmd.CodeExplainModel), "Missing Python crashed the model picker")
+  contains(notices[before_missing + 1], "uv is required")
+  assert(pcall(vim.cmd.CodeExplainModel), "Missing uv crashed the model picker")
   vim.env.PATH = bin .. ":" .. original_path
-  vim.fn.rename(bin .. "/python3-disabled", bin .. "/python3")
+  vim.fn.rename(bin .. "/uv-disabled", bin .. "/uv")
   assert(not table.concat(notices, "\n"):find("private-provider-diagnostic", 1, true), "Provider logs leaked through notifications")
-  print("Empty selections, nested Markdown fences, and missing Python are handled: OK")
+  print("Empty selections, nested Markdown fences, and missing uv are handled: OK")
 
   local layout_script = temp .. "/layout.lua"
   vim.fn.writefile(vim.split([=[local layout = vim.json.decode(vim.env.CODE_EXPLAIN_TEST_LAYOUT)

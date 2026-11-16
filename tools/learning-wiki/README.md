@@ -51,8 +51,10 @@ service tier `fast`. This is an additional API request per changed conversation;
 the configured provider has not confirmed Fast processing. It sends the saved
 snapshot/conversation and a catalog of concept titles, without reading the rest
 of your project. It uses the API-key Responses provider in `$CODEX_HOME` or
-`~/.codex`, as the explanation backend does. Python 3.11+ and Linux/WSL are
-required. There are no third-party Python packages or agent frameworks.
+`~/.codex`, as the explanation backend does. Install `uv` on `PATH` and prepare
+Python with `uv python install 3.12` on Linux/WSL. The background hook uses
+`uv run --no-project --python 3.12 python` independently of the edited project's
+Python version and dependencies. There are no third-party Python packages or agent frameworks.
 
 To change the vault or disable automatic updates, set these before plugin
 initialization in your Neovim configuration:
@@ -67,7 +69,7 @@ follow-up, or history. Failures produce a Neovim warning; no automatic retry is
 made. Retry a completed record or import older completed records explicitly:
 
 ```sh
-python3 ~/.config/nvim/tools/learning-wiki/wiki.py \
+uv run --no-project --python 3.12 python ~/.config/nvim/tools/learning-wiki/wiki.py \
   --vault "$HOME/Documents/Obsidian Vault/04-CodeWiki" \
   "/absolute/path/to/completed-explanation.md"
 ```
@@ -124,7 +126,7 @@ run tools. The standalone explanation plugin only emits `CodeExplainComplete`;
 `lua/plugins/code-explain.lua` owns the asynchronous integration.
 
 ```sh
-python3 tools/learning-wiki/test_wiki.py
+uv run --no-project --python 3.12 python tools/learning-wiki/test_wiki.py
 nvim --headless -u NONE -l local/code-explain.nvim/test/code-explain-smoke.lua
 nvim --headless -i NONE -n -c 'lua dofile("test/code-explain-config.lua")'
 ```
