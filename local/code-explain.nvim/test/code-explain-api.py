@@ -129,6 +129,24 @@ class ExplainAPITest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"models": ["test-model"]})
 
+    def test_auth_file_ignores_unconfigured_environment_key(self):
+        config = self.home / "config.toml"
+        config.write_text(config.read_text().replace('env_key = "CODE_EXPLAIN_UNUSED_TEST_KEY"\n', ""))
+        result = subprocess.run(
+            self.command(), input=json.dumps(self.request()), text=True, capture_output=True, timeout=5,
+            env={**os.environ, "OPENAI_API_KEY": "unrelated-environment-key"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.authorization, "Bearer test-only-key")
+
+    def test_explicit_provider_environment_key_takes_precedence(self):
+        result = subprocess.run(
+            self.command(), input=json.dumps(self.request()), text=True, capture_output=True, timeout=5,
+            env={**os.environ, "CODE_EXPLAIN_UNUSED_TEST_KEY": "provider-environment-key"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.authorization, "Bearer provider-environment-key")
+
     def test_uv_ignores_project_python_and_dependencies(self):
         uv = shutil.which("uv")
         self.assertIsNotNone(uv, "Install uv and run uv python install 3.12 before testing")

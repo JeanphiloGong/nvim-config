@@ -164,11 +164,13 @@ definitions in the selection when needed; missing context is stated explicitly.
 
 Use Neovim with `vim.system` and `vim.fs.root` (verified on Neovim 0.12.5),
 `uv` on `PATH`, uv-managed Python 3.12, and a Responses API provider configured in
-`codex_home/config.toml`. The helper reads the
-provider's `env_key` environment variable (default `OPENAI_API_KEY`) or the
-`OPENAI_API_KEY` field of that Codex home's `auth.json`. ChatGPT OAuth tokens
-alone cannot authenticate this direct API path. Credentials stay in the Python
-process and are never passed through a shell command or written into records.
+`codex_home/config.toml`. The helper reads an environment variable only when the
+provider explicitly sets `env_key`; otherwise, or when that variable is empty,
+it reads the `OPENAI_API_KEY` field of that Codex home's `auth.json`. An unrelated
+`OPENAI_API_KEY` environment variable does not override these saved credentials.
+ChatGPT OAuth tokens alone cannot authenticate this direct API path. Credentials
+stay in the Python process and are never passed through a shell command or
+written into records.
 
 Prepare the interpreter once with `uv python install 3.12`. Explanations and
 model lookup run with `uv run --no-project --python 3.12 python`, so the system

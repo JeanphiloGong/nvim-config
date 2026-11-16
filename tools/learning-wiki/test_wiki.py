@@ -81,6 +81,14 @@ class WikiTest(unittest.TestCase):
         self.assertEqual(json.loads(request["input"][0]["content"])["source"], self.snapshot.content)
         self.assertIn("Always write English", request["instructions"])
 
+    def test_auth_file_ignores_unconfigured_environment_key(self):
+        config = self.home / "config.toml"
+        config.write_text(config.read_text().replace('env_key = "WIKI_TEST_KEY"\n', ""))
+        (self.home / "auth.json").write_text('{"OPENAI_API_KEY":"auth-file-key"}')
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "unrelated-environment-key"}):
+            wiki.extract(self.snapshot, {}, self.home)
+        self.assertEqual(self.requests[0][1], "Bearer auth-file-key")
+
     def test_invalid_concepts(self):
         for item in [concept("../escape"), concept(related=["unknown"]), concept(related=["go-booleans"]),
                      concept(body="<!-- learning-wiki:injection -->"), concept(body="[file](../../file.md)")]:

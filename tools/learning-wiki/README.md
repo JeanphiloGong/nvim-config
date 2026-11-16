@@ -51,7 +51,10 @@ service tier `fast`. This is an additional API request per changed conversation;
 the configured provider has not confirmed Fast processing. It sends the saved
 snapshot/conversation and a catalog of concept titles, without reading the rest
 of your project. It uses the API-key Responses provider in `$CODEX_HOME` or
-`~/.codex`, as the explanation backend does. Install `uv` on `PATH` and prepare
+`~/.codex`, as the explanation backend does. A provider's explicit `env_key`
+selects an environment variable; otherwise, or when that variable is empty,
+the key comes from `auth.json`. An unrelated `OPENAI_API_KEY` environment
+variable does not override the saved key. Install `uv` on `PATH` and prepare
 Python with `uv python install 3.12` on Linux/WSL. The background hook uses
 `uv run --no-project --python 3.12 python` independently of the edited project's
 Python version and dependencies. There are no third-party Python packages or agent frameworks.
