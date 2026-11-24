@@ -113,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
 server = HTTPServer(("127.0.0.1", 0), Handler)
 with open(port_file, "w", encoding="utf-8") as handle:
     handle.write(str(server.server_port))
-for _ in range(12):
+for _ in range(13):
     server.handle_request()
 PY
 server_pid="$!"
@@ -222,7 +222,11 @@ for rule in required_contract:
         raise SystemExit(f"missing prompt contract: {rule}")
 PY
 test "$(grep -c 'trigger timeout retry' "$request_file")" -eq 2
-test "$(wc -l <"$request_file" | tr -d ' ')" -eq 12
+
+cp "$TMUX_LANG_HISTORY_FILE" "$tmp_root/history-before-test"
+"$rewrite" "  test  "
+cmp "$tmp_root/history-before-test" "$TMUX_LANG_HISTORY_FILE"
+test "$(wc -l <"$request_file" | tr -d ' ')" -eq 13
 
 practice_files=("$tmp_root/Obsidian Vault"/Knowledge/English/*/*.md)
 test "${#practice_files[@]}" -eq 1

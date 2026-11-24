@@ -87,6 +87,9 @@ History is stored locally at:
 ~/.tmux-language-history
 ```
 
+The coach processes `test` as usual and skips the history entry when it is
+the entire input after trimming surrounding whitespace.
+
 Failures write a non-sensitive reason to:
 
 ```sh

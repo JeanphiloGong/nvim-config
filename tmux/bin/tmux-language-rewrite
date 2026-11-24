@@ -616,7 +616,7 @@ result="$polished_english"
 ts="$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date)"
 in_text="$(normalize_line "$input")"
 
-if is_active_request; then
+if [ "$in_text" != "test" ] && is_active_request; then
   history_upsert \
     "$request_id" \
     "$ts" \
