@@ -32,7 +32,7 @@
 4. 在 HTML/JSX/TSX/Svelte 中尝试 Emmet：输入缩写后按 `<C-e>` 展开。
 
 ## 调优与扩展
-- Treesitter：在 `frontend.lua` 的 parser 列表中加入需要的语言（如 `vue`、`json`）；FileType 事件为已安装解析器的文件调用 `vim.treesitter.start()`，并设置新版 Treesitter 的 `indentexpr()`。
-- 回归检查：在仓库根目录执行 `nvim --headless '+luafile test/treesitter-smoke.lua'`，检查 Markdown 代码块注入、异步编辑解析、Go/guihua 集成，以及全部配置语言的解析器和高亮查询。
+- Treesitter：在 `frontend.lua` 的 parser 列表中加入需要的语言（如 `vue`、`json`）。FileType 事件为已安装解析器的文件启用高亮，仅在该语言提供 `indents` 查询时启用 Treesitter 缩进。Solidity 目前沿用 Neovim 自带的缩进规则。
+- 回归检查：在仓库根目录执行 `nvim --headless '+luafile test/treesitter-smoke.lua'`，检查 Markdown 代码块注入、异步编辑解析、Go/guihua 集成、Solidity 合约内换行缩进，以及全部配置语言的解析器和高亮查询。
 - Prettier：若想改为手动格式化，可将 `vim.g.prettier_autoformat = 0` 写入个人 config；也可通过 `.prettierrc` 自定义格式化规则。
 - Emmet：如需调整触发键，修改 `vim.g.user_emmet_leader_key`；若想仅限插入模式，可把 `vim.g.user_emmet_mode` 改为 `"i"`。

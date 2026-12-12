@@ -37,6 +37,15 @@ local ok, err = pcall(function()
   assert(type(require("nvim-treesitter").indentexpr()) == "number", "Go indentation failed")
   print("Go and guihua Treesitter integration: OK")
 
+  local sol_buf = vim.api.nvim_create_buf(true, false)
+  vim.api.nvim_set_current_buf(sol_buf)
+  vim.api.nvim_buf_set_lines(sol_buf, 0, -1, false, { "contract ContribShare is ERC20, Ownable {", "}" })
+  vim.bo[sol_buf].filetype = "solidity"
+  vim.api.nvim_feedkeys(vim.keycode("ggA<CR>using SafeERC20 for IERC20;<Esc>"), "nx", false)
+  assert(vim.fn.getline(2) == "    using SafeERC20 for IERC20;", "Enter did not indent the contract body")
+  assert(vim.treesitter.highlighter.active[sol_buf], "Solidity highlighting is inactive")
+  print("Solidity contract indentation and highlighting: OK")
+
   for _, lang in ipairs({
     "markdown", "markdown_inline", "python", "javascript", "typescript", "tsx",
     "html", "css", "svelte", "solidity", "c", "cpp", "rust",
