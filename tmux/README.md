@@ -1,8 +1,10 @@
 # tmux
 
-本目录包含 tmux 模板、Codex pane 辅助脚本、Language Coach，以及旧
-tmux 编排状态 helper。完整 agent 编排和 dashboard 已迁移到独立
-ApiaryDeck 项目。
+This directory contains tmux templates and local utilities. Agent conversation
+management is maintained in the separate [tmux-agentdock](https://github.com/JeanphiloGong/tmux-agentdock)
+plugin. The [Language Coach plugin](https://github.com/JeanphiloGong/tmux-language-coach)
+provides English rewrites and history. System status sampling and orchestration
+helpers live in this configuration.
 
 新服务器最短安装路径（Linux）：
 
@@ -16,17 +18,17 @@ tmux source ~/.tmux.conf
 
 WSL 使用 `tmux/.tmux.conf.wsl` 替换上面的配置路径。
 
-启动 tmux 后使用当前 prefix：`Ctrl-a`。Linux profile 的 Codex 菜单是
-`<prefix> + M`，WSL profile 使用 `<prefix> + C`；其余 Codex 快捷键一致。
+启动 tmux 后使用当前 prefix：`Ctrl-a`。Linux profile 的 AgentDock 菜单是
+`<prefix> + M`，WSL profile 使用 `<prefix> + C`；其余 agent 快捷键一致。
 
 ## 常用快捷键
 
 | 快捷键 | 作用 |
 | --- | --- |
-| `<prefix> + M`（Linux）/ `<prefix> + C`（WSL） | 打开 `Agents / Codex / Orch` 菜单。 |
-| `<prefix> + J` | 跳回最近一次完成的 Codex pane。 |
-| `<prefix> + f` | 右侧分屏并使用当前 pane 的有效 thread ID 执行 `codex fork`。 |
-| `<prefix> + F` | 下方分屏并使用当前 pane 的有效 thread ID 执行 `codex fork`。 |
+| `<prefix> + M`（Linux）/ `<prefix> + C`（WSL） | 打开 AgentDock 最近完成的 Codex / Pi 会话菜单。 |
+| `<prefix> + J` | 跳回最近一次仍然有效的 Codex / Pi 会话。 |
+| `<prefix> + f` | 在右侧从当前 Codex 或 Pi 会话创建独立 fork。 |
+| `<prefix> + F` | 在下方从当前 Codex 或 Pi 会话创建独立 fork。 |
 | `<prefix> + e` | 打开 Language Coach 编辑器，可选填写上下文。 |
 | `<prefix> + H` | 打开 Language Coach 历史。 |
 | `<prefix> + T` | 设置当前 pane 标签。 |
@@ -35,6 +37,23 @@ WSL 使用 `tmux/.tmux.conf.wsl` 替换上面的配置路径。
 | `<prefix> + b` | 复制当前 Git 分支名到剪贴板或 tmux buffer。 |
 | `<prefix> + <` | 当前 window 左移。 |
 | `<prefix> + >` | 当前 window 右移。 |
+
+## AgentDock
+
+AgentDock is installed as a separate TPM plugin. It owns `f`, `F`, `J`, and the
+profile-specific menu key. Configure Codex and Pi adapters in the plugin
+repository; this checkout does not contain the plugin's runtime files.
+
+For local development, use the plugin checkout directly:
+
+```tmux
+run-shell '/absolute/path/to/tmux-agentdock/agentdock.tmux'
+```
+
+The current profile declarations already select `M` on Linux and `C` on WSL.
+AgentDock history is stored in `~/.tmux-agentdock-history.json`. The legacy
+Codex-resurrect hooks remain available for existing Codex-only layouts, but
+AgentDock core does not claim Pi restart recovery yet.
 
 ## Language Coach
 
@@ -76,25 +95,15 @@ are documented in the [Language Coach repository](https://github.com/JeanphiloGo
 - Mini Kanban pilot：[docs/agent-orch-mini-kanban-pilot.md](docs/agent-orch-mini-kanban-pilot.md)
 - ApiaryDeck runtime：独立 ApiaryDeck checkout
 
-## Codex 集成
+## Codex compatibility
 
-Codex notify 记录完成的 turn，并支持快速跳回。tmux-resurrect/continuum
-还会保存每个 Codex pane 的 thread id，并把恢复命令改写为
-`codex resume <thread_id>`；恢复后会校验 `state_5.sqlite` 和 rollout 文件并
-重建 pane/global cache，因此 `f`、`F`、`J` 不需要等待下一次 notify。
+The old Codex-only helper scripts remain in this repository for compatibility
+with existing layouts and tests. New installations should use AgentDock for
+Codex notify, fork, jump, and menu behavior. See
+[docs/codex-notify.md](docs/codex-notify.md) for the migration boundary.
 
-安装 hook：
-
-```sh
-mkdir -p ~/.local/bin
-ln -sf ~/.config/nvim/tmux/bin/codex-tmux-notify ~/.local/bin/codex-tmux-notify
-ln -sf ~/.config/nvim/tmux/bin/codex-tmux-fork-current ~/.local/bin/codex-tmux-fork-current
-chmod +x ~/.local/bin/codex-tmux-notify
-```
-
-详细文档：
-
-- Codex notify 和跳回：[docs/codex-notify.md](docs/codex-notify.md)
+The existing tmux-resurrect hooks remain enabled for Codex-only layouts. They
+are independent of AgentDock's core history and do not provide Pi recovery.
 
 ## 状态栏
 
@@ -103,7 +112,7 @@ chmod +x ~/.local/bin/codex-tmux-notify
 - 第 1 行左侧：`session_name + session_id`
 - 第 1 行右侧：`CPU | RAM | time`
 - 第 2 行左侧：当前 pane 路径的 Git 分支和 dirty/ahead/behind 标记
-- 第 2 行右侧：Codex、Language Coach 和短编排反馈共用的消息槽
+- 第 2 行右侧：AgentDock、Language Coach 和短编排反馈共用的消息槽
 
 状态栏只显示缓存；`bin/tmux-status-worker` 每个 tmux server 运行一份，每 10 秒更新 CPU/RAM 和可见 pane 的 Git 信息，每 5 秒调度不重叠的 Codex 快照，每分钟检查自动保存。切换项目后 Git 信息最迟在下一次采样更新。
 
@@ -132,8 +141,8 @@ copy-mode `y` 也会通过 OSC 52 把内容发送到客户端终端，不依赖�
 | --- | --- |
 | `bin/tmux-agent-orch` | Mini Kanban 编排状态机。 |
 | `bin/orch` | tmux-orch Phase A 状态 helper。 |
-| `bin/codex-tmux-notify` | Codex notify hook 集成。 |
-| `bin/codex-tmux-fork-current` | 把当前 Codex thread fork 到新 pane。 |
+| AgentDock plugin | External runtime for Codex/Pi fork, history, navigation, and hooks. |
+| `bin/codex-tmux-*` | Legacy Codex-only compatibility helpers. |
 | `bin/codex-tmux-resurrect-state` | 保存并恢复 Codex pane/thread cache。 |
 | `bin/codex-tmux-resurrect` | 快照并恢复 Codex thread。 |
 | Language Coach plugin | English rewrite popup, history and Obsidian export. |

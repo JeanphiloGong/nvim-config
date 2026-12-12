@@ -1,5 +1,10 @@
 # Codex Notify And Jump Back
 
+> Legacy compatibility note: new installations should use the separate
+> `tmux-agentdock` plugin for Codex notify, Pi lifecycle events, fork, history,
+> and navigation. The scripts documented below remain for existing Codex-only
+> layouts and tmux-resurrect recovery.
+
 This tmux integration helps when Codex CLI runs in one pane while you work in
 another. Codex `notify` updates the tmux status line, records recent Codex
 panes, and lets you jump back quickly.
@@ -22,9 +27,11 @@ Language Coach also writes to the shared status slot; the latest event wins.
 
 ## Key Bindings
 
-- `<prefix> + J`: jump to the most recently completed Codex pane.
-- `<prefix> + M` on Linux, or `<prefix> + C` on WSL: open the
-  `Agents / Codex / Orch` menu.
+- `<prefix> + J`: jump to the most recently completed Codex pane. AgentDock
+  uses the same key for the most recent live Codex or Pi conversation.
+- `<prefix> + M` on Linux, or `<prefix> + C` on WSL: open the legacy
+  `Agents / Codex / Orch` menu. AgentDock uses the profile-specific key for
+  its Codex / Pi history menu.
 - `<prefix> + f`: split right and run `codex fork <id>` from the current pane.
 - `<prefix> + F`: split down and run `codex fork <id>` from the current pane.
 

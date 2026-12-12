@@ -55,6 +55,9 @@ set -g @plugin 'christoomey/vim-tmux-navigator'
 set -g @plugin 'tmux-plugins/tmux-yank'
 set -g @plugin 'tmux-plugins/tmux-resurrect'
 set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @plugin 'JeanphiloGong/tmux-agentdock'
+set -g @agentdock_menu_key 'C'
+set -g @agentdock_notify_mode 'off'
 set -g @plugin 'JeanphiloGong/tmux-language-coach'
 set -g @language_coach_obsidian_vault "$HOME/Documents/Obsidian Vault"
 
@@ -102,32 +105,20 @@ set -g status-format[1] '#[align=left]#{@git_status}#[align=right]#{?@shared_sta
 set -g status-right '#{@system_status} | %a %h-%d %H:%M '
 run-shell -b 'python3 ~/.config/nvim/tmux/bin/tmux-status-worker'
 
-##### Codex（可选）：turn 完成提示 + 快速跳回 #####
-# 依赖 Codex CLI 的 notify hook（agent-turn-complete）把位置写入 tmux option：
-# - @codex_last_win  / @codex_last_pane：最后一次完成的位置
-# - ~/.tmux-codex-history：历史记录（用于菜单选择）
-set -g @codex_history_file "$HOME/.tmux-codex-history"
-# Codex 和 Language 共用第二行常驻消息槽（不再额外弹消息条）
-set -g @codex_notify_mode "off" # popup | message | off
+##### AgentDock #####
+# AgentDock owns the generic agent bindings and Codex/Pi completion history.
+# The plugin is loaded above through TPM; local development can use its
+# `agentdock.tmux` entrypoint instead.
 
-# <prefix> + C：弹出最近完成列表（最新在上），选择后跳回对应 pane
-bind-key C run-shell -b 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/codex-tmux-menu"'
-
-# <prefix> + J：一键跳回“最后一次完成”的 Codex pane
-bind-key J run-shell -b 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/codex-tmux-jump-last"'
-
-# <prefix> + f：右侧分屏，并从当前 pane 的有效 CODEX_THREAD_ID fork
-bind-key f run-shell -b 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/codex-tmux-fork-current" h'
-
-# <prefix> + F：下方分屏，并从当前 pane 的有效 CODEX_THREAD_ID fork
-bind-key F run-shell -b 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/codex-tmux-fork-current" v'
+# Legacy Codex-resurrect hooks remain above for existing Codex-only layouts.
+# AgentDock core currently does not restore Pi sessions automatically.
 
 # 第 1 行左侧显示 session 名称 + session id（方便辨识）
 set -g status-left '#[fg=colour245][#{session_name} #{session_id}]'
 
-# Pane 标记：显示 pane 编号/ID，并高亮“最后一次 Codex 完成”的 pane
+# Pane 标记：显示 pane 编号/ID，并高亮最后一次 AgentDock agent 完成
 set -g pane-border-status off
-set -g pane-border-format '#[fg=colour240]#P #[fg=colour240]| #[fg=colour39]#{?@user_pane_title,#{=/24/...:@user_pane_title},-} #[fg=colour240]| #[fg=colour208]#{?@codex_pane_summary,#{=/40/...:@codex_pane_summary},-}'
+set -g pane-border-format '#[fg=colour240]#P #[fg=colour240]| #[fg=colour39]#{?@user_pane_title,#{=/24/...:@user_pane_title},-} #[fg=colour240]| #[fg=colour208]#{?@agentdock_activity,#{=/40/...:@agentdock_activity},#{?@codex_pane_activity,#{=/40/...:@codex_pane_activity},#{?@codex_pane_summary,#{=/40/...:@codex_pane_summary},-}}}'
 # 某些 tmux 版本不支持 pane-active-border-format，使用 active-border-style 兼容
 set -g pane-active-border-style 'fg=colour45'
 
