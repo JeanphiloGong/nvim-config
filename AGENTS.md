@@ -3,10 +3,17 @@
 - Project: nvim-config
 - Purpose: A portable, one-command Neovim configuration for multiple devices.
 - Tech stack: LazyVim, Lua.
-- Key paths: init.lua, lua/, docs/, test/, tmux/, lazy-lock.json, README.md.
+- Key paths: init.lua, lua/, .agents/skills/, docs/, test/, tmux/, lazy-lock.json, README.md.
 - Collaboration: Single-agent; the owner is the sole approver.
 
-## Core Principles
+## Agent Skills
+- The canonical project skill location is `.agents/skills/`; Pi discovers these
+  directories automatically through the Agent Skills convention.
+- Keep the initialization and migration workflow in
+  `.agents/skills/nvim-machine-bootstrap-skill/` in sync with the checked-out
+  Neovim, tmux-agentdock, Codex, and Pi contracts.
+- `~/.codex/` remains Codex-owned machine state and must not be replaced by the
+  project `.agents/` directory or committed to this repository.
 1) Portability comes first.
 2) Keep changes minimal and intentional.
 3) Prefer stable, predictable behavior over novelty.

@@ -145,65 +145,26 @@ tmux source-file "$HOME/.tmux.conf"
 ```
 
 Both profiles set `C-a` as the prefix; include TPM with sensible, themepack,
-vim-tmux-navigator, yank, resurrect, and continuum; preserve split panes in
-the current directory; and provide a two-line Git/CPU/RAM/time status layout.
-They also configure the Codex menu/jump/fork keys, popup shell, Git branch
-copy, and Language Coach entry/history keys.
+vim-tmux-navigator, yank, resurrect, continuum, and AgentDock; preserve split
+panes in the current directory; and provide a two-line Git/CPU/RAM/time status
+layout. They also configure AgentDock fork/jump/menu keys, popup shell, Git
+branch copy, and Language Coach entry/history keys.
 
-The profiles intentionally differ in their Codex menu key. Both use OSC 52 and
-retain copy mode after `y`; Linux has the Codex menu on `prefix + M`, while WSL
-uses `prefix + C`. WSL additionally defines Shift-drag selection bindings for
-terminals that bypass application mouse reporting. Do not install or require
-`win32yank.exe` for either profile.
+The profiles intentionally differ in their AgentDock menu key. Both use OSC 52
+and retain copy mode after `y`; Linux has the AgentDock menu on `prefix + M`,
+while WSL uses `prefix + C`. WSL additionally defines Shift-drag selection
+bindings for terminals that bypass application mouse reporting. Do not install
+or require `win32yank.exe` for either profile.
 
-The optional Codex notification hook needs an authenticated `codex` command, a
-user-local `~/.local/bin/codex-tmux-notify` link, and a deliberate edit to
-`~/.codex/config.toml`. The fork bindings require a real Codex session or
-thread ID, supplied by `CODEX_THREAD_ID` or the pane's validated notification
-cache; `CODEX_SESSION_ID` is a shared root-session ID and is not used for fork.
-A tmux session, window, or pane ID is not valid. Do not alter the Codex
-configuration unless the user requests this integration.
+The public AgentDock plugin requires tmux 3.2+, Python 3.10+ with SQLite
+support, and installs through TPM. Its Pi extension belongs at
+`~/.pi/agent/extensions/agentdock.ts`; its `agentdock` executable must be on
+Pi's PATH. Its Codex hook belongs in the user's Codex `notify` configuration.
 
-### Codex Pane Recovery
-
-Both tracked tmux profiles configure `tmux-resurrect` and `tmux-continuum` to
-run `bin/codex-tmux-resurrect`. The status refresh records active Codex thread
-mappings every five seconds in `~/.tmux-codex-resume`; the continuum interval
-remains 15 minutes for the full tmux layout. After tmux-resurrect recreates the
-saved panes, the post-restore hook runs `codex resume <thread-id>` in each
-matching logical pane.
-
-No additional plugin or user-local link is required for the recovery helper.
-On a host that is already linked and has TPM plugins installed, update the
-repository and activate the checked-out configuration with:
-
-```sh
-tmux source-file "$HOME/.tmux.conf"
-```
-
-On a fresh host, complete the profile link and TPM installation steps above
-first. Then start Codex inside an attached tmux client, wait for a status
-refresh, and verify recovery without restarting the live server:
-
-```sh
-tmux show-options -gv status-interval
-tmux show-options -gv @resurrect-hook-pre-restore-all
-tmux show-options -gv @resurrect-hook-post-restore-all
-test -x "$HOME/.config/nvim/tmux/bin/codex-tmux-resurrect"
-test -s "$HOME/.tmux-codex-resume"
-test "$(stat -c %a "$HOME/.tmux-codex-resume")" = 600
-"$HOME/.config/nvim/tmux/test/codex-tmux-resurrect-smoke.sh"
-```
-
-The helper validates thread IDs against Codex's `state_5.sqlite` and recorded
-rollout files. It uses `CODEX_SQLITE_HOME`, or `CODEX_HOME` and then
-`~/.codex` by default. When a custom Codex state directory is selected, export
-the matching `CODEX_SQLITE_HOME` before starting the tmux server so status
-commands inherit it.
-
-Recovery state is local to one machine. Pulling the repository distributes the
-configuration but does not migrate `~/.codex`, saved tmux layouts, or active
-Codex sessions from another host. Do not copy `~/.tmux-codex-resume` alone.
+Legacy Codex-resurrect recovery remains separate and optional. AgentDock core
+handles live fork, notification, history, and navigation, but does not restore
+Pi sessions automatically. Recovery state is local to one machine and must not
+be copied without the matching Codex database and rollout files.
 
 Language Coach is optional. Its environment file belongs outside the repository
 at `~/.config/tmux-language-rewrite/language.env`, must be mode `600`, and
