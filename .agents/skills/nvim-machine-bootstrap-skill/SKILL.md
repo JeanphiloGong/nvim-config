@@ -102,8 +102,13 @@ existing configuration.
    - The profiles declare the public `JeanphiloGong/tmux-agentdock` plugin.
      Install it through TPM; do not clone it into a machine-specific path or
      add an absolute runtime path to the tracked tmux profile.
-   - Install the Pi integration from the same TPM checkout:
-     `~/.tmux/plugins/tmux-agentdock/pi/agentdock.ts` in
+   - When Pi is selected, create `~/.pi/agent/extensions/` and link the repo's
+     `~/.config/nvim/pi/extensions/tmux.ts` to `~/.pi/agent/extensions/tmux.ts`.
+     Keep an existing link that resolves to the repo file. If another file or
+     link occupies the destination, stop and ask before replacing it.
+     Run `/reload` in Pi inside tmux. See `../../../pi/README.md` for setup.
+   - Install AgentDock's Pi integration from its TPM checkout by linking
+     `~/.tmux/plugins/tmux-agentdock/pi/agentdock.ts` to
      `~/.pi/agent/extensions/agentdock.ts`, and expose
      `~/.tmux/plugins/tmux-agentdock/bin/agentdock` as `agentdock` on Pi's PATH.
    - Treat tmux-resurrect recovery as the legacy Codex-only compatibility path.
@@ -151,7 +156,8 @@ command to follow a machine-specific checkout path. The tmux hooks also use
    `notify` path in `~/.codex/config.toml` to
    `~/.tmux/plugins/tmux-agentdock/bin/agentdock-codex-notify` after expanding
    `$HOME`. Never copy a Codex credential as a substitute for login.
-4. Install Pi's global extension and command links:
+4. When Pi is selected, recreate the `tmux.ts` service extension link from
+   step 6 on the new host. For AgentDock, also recreate
    `~/.pi/agent/extensions/agentdock.ts` and `~/.local/bin/agentdock`.
    Ensure `~/.local/bin` is on the environment inherited by Pi, then run
    `/reload`.
@@ -248,6 +254,15 @@ copied database with old absolute paths is portable.
       `tmux source-file ~/.tmux.conf` succeeds.
 - [ ] The loaded profile has AgentDock bindings: `f`, `F`, `J`, and `M` on
       Linux or `C` on WSL.
+- [ ] When Pi is selected, `~/.pi/agent/extensions/tmux.ts` resolves to the
+      repo's `pi/extensions/tmux.ts`. In a tmux pane, run `/reload` then `/tmux`
+      in Pi and confirm the reported session, window and pane match its location.
+- [ ] When verifying Pi, use a disposable tmux session and ask Pi to start
+      `cat` as `bootstrap-probe`.
+      Confirm `tmux_list` shows the service, send a line with `tmux_send` and
+      read it back with `tmux_read`. Use `tmux_stop` and `tmux_restart` and
+      confirm the service accepts input again in the same pane. Close the test
+      session when finished.
 - [ ] `~/.pi/agent/extensions/agentdock.ts` exists and `agentdock` is
       executable on the PATH inherited by Pi.
 - [ ] When Codex integration is selected, the user's `notify` configuration
