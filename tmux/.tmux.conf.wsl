@@ -55,6 +55,8 @@ set -g @plugin 'christoomey/vim-tmux-navigator'
 set -g @plugin 'tmux-plugins/tmux-yank'
 set -g @plugin 'tmux-plugins/tmux-resurrect'
 set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @plugin 'JeanphiloGong/tmux-language-coach'
+set -g @language_coach_obsidian_vault "$HOME/Documents/Obsidian Vault"
 
 ##### tmux-yank：禁止默认绑定 y（防止被 clip.exe 覆盖）#####
 set -g @yank_key 'None'
@@ -139,14 +141,10 @@ bind-key G display-popup -E -w 90% -h 85% -T "Terminal" -d "#{pane_current_path}
 # 复制当前 pane 路径对应仓库的 Git 分支名
 bind-key b run-shell -b 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/tmux-copy-git-branch" "#{pane_current_path}"'
 
-# Language Coach：e = 编辑器输入，可选填写上下文
+##### Language Coach #####
+# Keep the former shortcuts free. TPM owns prefix + e/H.
 unbind-key -q g
-unbind-key -q e
 unbind-key -q E
-bind-key e display-popup -E -w 90% -h 80% -T "Language Coach" -d "#{pane_current_path}" 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/tmux-language-context-input"'
-
-# Language Coach History：只读历史查看
-bind-key H display-popup -E -w 90% -h 65% -T "Language History" 'bash "$HOME/.config/nvim/tmux/bin/tmux-language-history"'
 
 ##### Yank：复制后仍停留在 copy-mode（OSC 52）#####
 # 注意：这段必须放在 TPM 之后，确保覆盖 tmux-yank 的默认绑定

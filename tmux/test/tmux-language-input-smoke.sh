@@ -44,11 +44,14 @@ grep -F 'TMUX_LANG_CONTEXT=' "$tmp_root/tmux.log" >/dev/null
 grep -F 'TMUX_LANG_REQUEST_ID=lang-' "$tmp_root/tmux.log" >/dev/null
 grep -F 'TMUX_LANG_ONLY_IF_ACTIVE=1' "$tmp_root/tmux.log" >/dev/null
 
-grep -F 'bind-key e display-popup' "$config" | grep -F 'tmux-language-context-input' >/dev/null
-if grep -Eq '^bind-key E ' "$config"; then
-  printf 'expected prefix + E to be unbound\n' >&2
-  exit 1
-fi
+for profile in "$config" "$config.wsl"; do
+  grep -F "set -g @plugin 'JeanphiloGong/tmux-language-coach'" "$profile" >/dev/null
+  grep -F 'set -g @language_coach_obsidian_vault' "$profile" >/dev/null
+  if grep -Eq '^(bind-key [eH] |unbind-key -q [eH]$)' "$profile"; then
+    printf 'expected the TPM plugin to own the Language Coach bindings in %s\n' "$profile" >&2
+    exit 1
+  fi
+done
 test ! -e "$repo_root/tmux/bin/tmux-language-input"
 
 printf 'tmux-language-input smoke: OK\n'

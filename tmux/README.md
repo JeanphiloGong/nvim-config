@@ -38,32 +38,28 @@ WSL 使用 `tmux/.tmux.conf.wsl` 替换上面的配置路径。
 
 ## Language Coach
 
-Language Coach 对应 `<prefix> + e` 和 `<prefix> + H`。在编辑器的
-`[input]` 区域填写内容；需要上下文时再填写 `[context]`，否则留空。
-上下文会帮助模型判断你想问什么、技术词和指代具体指什么，以及应该使用的语气。
+Both tmux profiles already declare the Language Coach TPM plugin and vault.
 
-它现在只使用 OpenAI-compatible API，并自动读取：
+```tmux
+set -g @plugin 'JeanphiloGong/tmux-language-coach'
+set -g @language_coach_obsidian_vault "$HOME/Documents/Obsidian Vault"
+```
+
+After reloading tmux, press `<prefix> + I` in TPM to install it. The plugin
+provides `<prefix> + e` for the editable input popup and `<prefix> + H` for
+read-only history. In the editor, write the sentence in `[input]` and add
+optional details in `[context]`.
+
+The plugin reads the API settings from:
 
 ```sh
 ~/.config/tmux-language-rewrite/language.env
 ```
 
-仓库里只放模板：
-
-```sh
-tmux/.env.example
-```
-
-新机器初始化：
-
-```sh
-mkdir -p ~/.config/tmux-language-rewrite
-cp ~/.config/nvim/tmux/.env.example ~/.config/tmux-language-rewrite/language.env
-chmod 600 ~/.config/tmux-language-rewrite/language.env
-```
-
-然后填写 `TMUX_LANG_API_BASE_URL`、`TMUX_LANG_API_KEY` 和
-`TMUX_LANG_API_MODEL`。完整说明见 [docs/language-coach.md](docs/language-coach.md)。
+It writes successful translations to `~/.tmux-language-history`. When the
+Obsidian vault option is configured, entries are saved in
+`Knowledge/English/YYYY/YYYY-MM-DD.md`. Full behavior and manual export steps
+are documented in the [Language Coach repository](https://github.com/JeanphiloGong/tmux-language-coach/blob/main/README.md).
 
 ## 编排
 
@@ -140,7 +136,7 @@ copy-mode `y` 也会通过 OSC 52 把内容发送到客户端终端，不依赖�
 | `bin/codex-tmux-fork-current` | 把当前 Codex thread fork 到新 pane。 |
 | `bin/codex-tmux-resurrect-state` | 保存并恢复 Codex pane/thread cache。 |
 | `bin/codex-tmux-resurrect` | 快照并恢复 Codex thread。 |
-| `bin/tmux-language-rewrite` | API-only Language Coach backend。 |
+| Language Coach plugin | English rewrite popup, history and Obsidian export. |
 
 ## 验证
 
