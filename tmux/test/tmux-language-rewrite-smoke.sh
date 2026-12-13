@@ -133,13 +133,15 @@ export TMUX_LANG_API_KEY="test-key"
 export TMUX_LANG_API_MODEL="gpt-5.5"
 export TMUX_LANG_API_REASONING_EFFORT="low"
 export TMUX_LANG_API_TIMEOUT="0.05"
+export TMUX_LANG_OBSIDIAN_VAULT="$tmp_root/Obsidian Vault"
 EOF
+mkdir -p "$tmp_root/Obsidian Vault"
 export TMUX_LANG_HISTORY_FILE="$tmp_root/history"
 export TMUX_LANG_LOG_FILE="$tmp_root/log"
 unset TMUX
 
 "$rewrite" "make this clearer"
-TMUX_LANG_CONTEXT="teammate review" "$rewrite" "make this clearer"
+TMUX_LANG_CONTEXT="teammate review" "$rewrite" 'explain \n and \t'
 TMUX_LANG_CONTEXT="I want to ask whether adding tracing alone would be acceptable." \
   "$rewrite" "should i just add a trace instead this is ok"
 invalid_output="$("$rewrite" "trigger invalid schema" 2>&1)" && {
@@ -221,5 +223,22 @@ for rule in required_contract:
 PY
 test "$(grep -c 'trigger timeout retry' "$request_file")" -eq 2
 test "$(wc -l <"$request_file" | tr -d ' ')" -eq 12
+
+practice_files=("$tmp_root/Obsidian Vault"/Knowledge/English/*/*.md)
+test "${#practice_files[@]}" -eq 1
+practice="${practice_files[0]}"
+case "$(basename "$practice")" in
+  ????-??-??.md) ;;
+  *) printf 'expected a date-based practice note\n' >&2; exit 1 ;;
+esac
+test "$(basename "$(dirname "$practice")")" = "$(basename "${practice%.md}" | cut -c1-4)"
+test "$(grep -c '^<!-- coach-entry ' "$practice")" -eq 4
+grep -F '**My sentence** explain \\n and \\t' "$practice" >/dev/null
+grep -F '> - **Natural English** Could you make this clearer?' "$practice" >/dev/null
+grep -F '> - **Context** For teammate review:' "$practice" >/dev/null
+cp "$practice" "$tmp_root/before-reimport"
+python3 "${rewrite%/*}/tmux-language-export.py" "$tmp_root/Obsidian Vault" --history "$TMUX_LANG_HISTORY_FILE"
+cmp "$practice" "$tmp_root/before-reimport"
+test ! -e "$tmp_root/Obsidian Vault/Knowledge/English/English Practice.md"
 
 printf 'tmux-language-rewrite smoke: OK\n'
