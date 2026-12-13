@@ -60,7 +60,6 @@ set -g @agentdock_menu_key 'C'
 set -g @agentdock_notify_mode 'off'
 set -g @plugin 'JeanphiloGong/tmux-language-coach'
 set -g @language_coach_obsidian_vault "$HOME/Documents/Obsidian Vault"
-
 ##### tmux-yank：禁止默认绑定 y（防止被 clip.exe 覆盖）#####
 set -g @yank_key 'None'
 
