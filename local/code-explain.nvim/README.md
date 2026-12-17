@@ -163,12 +163,19 @@ definitions in the selection when needed; missing context is stated explicitly.
 ## Requirements and implementation
 
 Use Neovim with `vim.system` and `vim.fs.root` (verified on Neovim 0.12.5),
-Python 3.11+ on `PATH`, and a Responses API provider configured in
-`codex_home/config.toml`. The helper reads the
-provider's `env_key` environment variable (default `OPENAI_API_KEY`) or the
-`OPENAI_API_KEY` field of that Codex home's `auth.json`. ChatGPT OAuth tokens
-alone cannot authenticate this direct API path. Credentials stay in the Python
-process and are never passed through a shell command or written into records.
+`uv` on `PATH`, uv-managed Python 3.12, and a Responses API provider configured in
+`codex_home/config.toml`. The helper reads an environment variable only when the
+provider explicitly sets `env_key`; otherwise, or when that variable is empty,
+it reads the `OPENAI_API_KEY` field of that Codex home's `auth.json`. An unrelated
+`OPENAI_API_KEY` environment variable does not override these saved credentials.
+ChatGPT OAuth tokens alone cannot authenticate this direct API path. Credentials
+stay in the Python process and are never passed through a shell command or
+written into records.
+
+Prepare the interpreter once with `uv python install 3.12`. Explanations and
+model lookup run with `uv run --no-project --python 3.12 python`, so the system
+Python version and the edited project's Python pin or dependencies do not
+select the helper's interpreter. The helper only uses the standard library.
 
 `lua/code_explain.lua` handles the windows, Markdown, history, and model picker.
 `prompts/code-explain.md` contains the teaching instructions and examples.
@@ -183,15 +190,16 @@ reader's cursor. No Codex session files are created by explanation requests.
 From this plugin directory:
 
 ```sh
-python3 test/code-explain-api.py
+uv run --no-project --python 3.12 python test/code-explain-api.py
 nvim --headless -u NONE -l test/code-explain-smoke.lua
 ```
 
 These checks use a local HTTP server, an executable double, and temporary data.
-They verify streaming before completion, request parameters, provider errors,
+They verify interpreter isolation from unrelated projects, streaming before completion, request parameters, provider errors,
 consumer-defined mappings, snapshots, saving, follow-ups, history, model
 persistence, setup options, prompt edits, and editor shutdown. They need no
-real credentials, network connection, lazy.nvim, or a surrounding Neovim configuration.
+real credentials, external API calls, lazy.nvim, or a surrounding Neovim configuration.
+Install uv-managed Python 3.12 before running the checks; the API tests then run offline.
 
 ## Layout
 

@@ -1,8 +1,10 @@
-"""Run with: python3 test/code-explain-api.py"""
+"""Run with: uv run --no-project --python 3.12 python test/code-explain-api.py"""
 
 import http.server
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -126,6 +128,51 @@ class ExplainAPITest(unittest.TestCase):
         result = subprocess.run(self.command("models"), text=True, capture_output=True, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"models": ["test-model"]})
+
+    def test_auth_file_ignores_unconfigured_environment_key(self):
+        config = self.home / "config.toml"
+        config.write_text(config.read_text().replace('env_key = "CODE_EXPLAIN_UNUSED_TEST_KEY"\n', ""))
+        result = subprocess.run(
+            self.command(), input=json.dumps(self.request()), text=True, capture_output=True, timeout=5,
+            env={**os.environ, "OPENAI_API_KEY": "unrelated-environment-key"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.authorization, "Bearer test-only-key")
+
+    def test_explicit_provider_environment_key_takes_precedence(self):
+        result = subprocess.run(
+            self.command(), input=json.dumps(self.request()), text=True, capture_output=True, timeout=5,
+            env={**os.environ, "CODE_EXPLAIN_UNUSED_TEST_KEY": "provider-environment-key"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.authorization, "Bearer provider-environment-key")
+
+    def test_uv_ignores_project_python_and_dependencies(self):
+        uv = shutil.which("uv")
+        self.assertIsNotNone(uv, "Install uv and run uv python install 3.12 before testing")
+        project = self.home / "unrelated project"
+        project.mkdir()
+        (project / "pyproject.toml").write_text(
+            '[project]\nname = "unrelated"\nversion = "0.0.0"\nrequires-python = "==3.10.*"\n'
+            'dependencies = ["code-explain-fixture-does-not-exist==0"]\n'
+        )
+        (project / ".python-version").write_text("3.10\n")
+        bin_dir = project / "bin"
+        bin_dir.mkdir()
+        for name in ("python", "python3"):
+            executable = bin_dir / name
+            executable.write_text("#!/bin/sh\nexit 97\n")
+            executable.chmod(0o700)
+        result = subprocess.run(
+            [uv, "run", "--no-project", "--python", "3.12", "python", *self.command()[1:]],
+            cwd=project, input=json.dumps(self.request()), text=True, capture_output=True, timeout=10,
+            env={**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
+                 "UV_PYTHON_DOWNLOADS": "never"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout.splitlines()[-1]), {"type": "done"})
+        self.assertFalse((project / ".venv").exists())
+        self.assertFalse((project / "uv.lock").exists())
 
     def test_truncated_stream_is_a_failure(self):
         result, events = self.run_helper("truncated")

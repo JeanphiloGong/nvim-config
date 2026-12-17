@@ -20,7 +20,7 @@ def provider_settings(home):
     if provider.get("wire_api", "responses") != "responses":
         raise RuntimeError("Code explanations require a Responses API provider.")
     base = provider.get("base_url", "https://api.openai.com/v1").rstrip("/")
-    key = os.environ.get(provider.get("env_key", "OPENAI_API_KEY"))
+    key = os.environ.get(provider["env_key"]) if provider.get("env_key") else None
     if not key:
         key = json.loads((home / "auth.json").read_text()).get("OPENAI_API_KEY")
     if not key:
