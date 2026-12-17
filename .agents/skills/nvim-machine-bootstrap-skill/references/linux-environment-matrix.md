@@ -161,10 +161,12 @@ support, and installs through TPM. Its Pi extension belongs at
 `~/.pi/agent/extensions/agentdock.ts`; its `agentdock` executable must be on
 Pi's PATH. Its Codex hook belongs in the user's Codex `notify` configuration.
 
-Legacy Codex-resurrect recovery remains separate and optional. AgentDock core
-handles live fork, notification, history, and navigation, but does not restore
-Pi sessions automatically. Recovery state is local to one machine and must not
-be copied without the matching Codex database and rollout files.
+Both profiles run `tmux-resurrect-save` to preserve Codex thread commands
+and append validated Pi session metadata to the same layout. Pi recovery
+requires an AgentDock version with `pi-save` and `pi-resume`, the Pi extension,
+and `pi` and `agentdock` on the restored shell PATH. Save a fresh layout
+once registered. Recovery depends on local directories, Pi session files,
+and, for Codex, the matching database and rollout files.
 
 Language Coach is optional. Its environment file belongs outside the repository
 at `~/.config/tmux-language-rewrite/language.env`, must be mode `600`, and

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# tmux-resurrect passes the pending layout as the last hook argument.
+set -u
+layout="${1:?missing tmux-resurrect layout}"
+scripts="$(cd -- "$(dirname -- "$0")" && pwd)"
+bash "$scripts/codex-tmux-resurrect-state" save "$layout"
+
+agentdock="${TMUX_PLUGIN_MANAGER_PATH:-$HOME/.tmux/plugins}/tmux-agentdock/bin/agentdock"
+if [ -x "$agentdock" ]; then
+  "$agentdock" pi-save "$layout"
+fi

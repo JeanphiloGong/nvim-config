@@ -77,10 +77,11 @@ set -g @continuum-save-interval '15'
 
 ##### tmux-resurrect #####
 set -g @resurrect-capture-pane-contents 'on'
-set -g @resurrect-processes '"~codex"'
+# Only AgentDock's validated Pi snapshots use this fixed restore command.
+set -g @resurrect-processes '"~codex" "agentdock-pi->agentdock pi-resume"'
 set -g @codex_resurrect_state_file "$HOME/.tmux-codex-resurrect-state"
 set -gu @resurrect-hook-post-save-all
-set -g @resurrect-hook-post-save-layout 'bash ~/.config/nvim/tmux/bin/codex-tmux-resurrect-state save'
+set -g @resurrect-hook-post-save-layout 'bash ~/.config/nvim/tmux/bin/tmux-resurrect-save'
 set -g @resurrect-hook-pre-restore-all 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/codex-tmux-resurrect" begin-restore'
 set -g @resurrect-hook-post-restore-all 'bash ~/.config/nvim/tmux/bin/codex-tmux-resurrect-state restore; bash "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/codex-tmux-resurrect" restore'
 
@@ -109,8 +110,7 @@ run-shell -b 'python3 ~/.config/nvim/tmux/bin/tmux-status-worker'
 # The plugin is loaded above through TPM; local development can use its
 # `agentdock.tmux` entrypoint instead.
 
-# Legacy Codex-resurrect hooks remain above for existing Codex-only layouts.
-# AgentDock core currently does not restore Pi sessions automatically.
+# Pi recovery uses the saved session file. Codex retains its own restore hooks.
 
 # 第 1 行左侧显示 session 名称 + session id（方便辨识）
 set -g status-left '#[fg=colour245][#{session_name} #{session_id}]'

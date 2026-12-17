@@ -1,6 +1,6 @@
 ---
 name: nvim-machine-bootstrap-skill
-description: "v0.2.0 - Bootstrap or migrate this Neovim and tmux workspace on Linux or WSL, including public AgentDock installation, Pi extension discovery, Codex notify integration, profile-aware configuration links, and verification."
+description: "v0.2.1 - Bootstrap or migrate this Neovim and tmux workspace on Linux or WSL, including public AgentDock installation, Pi session recovery, Codex notify integration, profile-aware configuration links, and verification."
 ---
 
 # Nvim Machine Bootstrap Skill
@@ -111,9 +111,9 @@ existing configuration.
      `~/.tmux/plugins/tmux-agentdock/pi/agentdock.ts` to
      `~/.pi/agent/extensions/agentdock.ts`, and expose
      `~/.tmux/plugins/tmux-agentdock/bin/agentdock` as `agentdock` on Pi's PATH.
-   - Treat tmux-resurrect recovery as the legacy Codex-only compatibility path.
-     AgentDock core handles live fork, notification, history, and navigation;
-     it does not restore Pi sessions automatically.
+   - For Pi restart recovery, check that the installed AgentDock supports
+     `pi-save` and `pi-resume`. Both `agentdock` and `pi` must resolve in
+     restored shells. See `../../../tmux/README.md` for the save workflow.
 7. Configure optional user-owned integrations separately.
    - AgentDock's Linux profile uses `prefix + M`; its WSL profile uses
      `prefix + C`. Both profiles use `prefix + f/F` for right/down fork and
@@ -129,8 +129,9 @@ existing configuration.
    - AgentDock history is machine-local at `~/.tmux-agentdock-history.json`.
      It contains navigation metadata only; do not copy it as a Codex session
      migration mechanism.
-   - The old Codex-resurrect hooks may remain enabled for Codex-only layouts,
-     but they are separate from AgentDock and do not establish Pi recovery.
+   - Both profiles share a layout save hook for Codex and Pi. Preserve the
+     Codex restore hooks and the fixed `agentdock-pi` restore rule. Never
+     infer a Pi session from the most recent file in a project.
    - Language Coach requires the user to fill its external environment file;
      never place an API key in this repository or print it in output.
 8. Verify the finished workstation and report any deferred items.
@@ -268,6 +269,11 @@ copied database with old absolute paths is portable.
 - [ ] When Codex integration is selected, the user's `notify` configuration
       points to `tmux-agentdock/bin/agentdock-codex-notify` and a fixture or
       real completion updates AgentDock state.
+- [ ] When Pi recovery is selected, verify `@resurrect-hook-post-save-layout`
+      invokes `tmux-resurrect-save` and `@resurrect-processes` includes
+      `agentdock-pi->agentdock pi-resume`. Run the plugin's isolated
+      `python3 tests/test_pi_resurrect.py` with tmux-resurrect installed.
+      Save a fresh layout after registration. Old layouts lack Pi IDs.
 - [ ] Legacy Codex recovery is either verified separately or explicitly
       recorded as deferred; it is not required for AgentDock core.
 - [ ] The selected copy-mode `y` binding uses OSC 52 without leaving copy mode

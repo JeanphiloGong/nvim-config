@@ -51,9 +51,27 @@ run-shell '/absolute/path/to/tmux-agentdock/agentdock.tmux'
 ```
 
 The current profile declarations already select `M` on Linux and `C` on WSL.
-AgentDock history is stored in `~/.tmux-agentdock-history.json`. The legacy
-Codex-resurrect hooks remain available for existing Codex-only layouts, but
-AgentDock core does not claim Pi restart recovery yet.
+AgentDock history is stored in `~/.tmux-agentdock-history.json`.
+
+### Pi restart recovery
+
+Both profiles opt in to AgentDock's tmux-resurrect integration. Install a
+plugin revision with `pi-save` and `pi-resume`, link its Pi extension, and
+make `agentdock` and `pi` available in restored shells. Reload the profile
+and run `/reload` in existing Pi sessions. Save with `Ctrl-a` then `Ctrl-s`
+before restarting. Continuum also saves layouts every 15 minutes.
+
+`bin/tmux-resurrect-save` runs the existing Codex save hook first, then adds
+Pi records to the same private layout. Each registered Pi session is matched
+by tmux session, window index, pane index, directory and session file ID.
+On restore, tmux-resurrect uses the fixed `agentdock pi-resume` strategy to
+open the original file in the new pane. This works for multiple sessions in
+the same project, independently of the 12-entry navigation history.
+
+Only saves made with the new hook contain these records. Missing directories,
+changed IDs and unavailable files prevent automatic resume. Use `pi --resume`
+to pick a conversation manually. Keep the layout and session files local to
+their host. Restoring a conversation does not restart an interrupted task.
 
 ## Language Coach
 
@@ -102,8 +120,8 @@ with existing layouts and tests. New installations should use AgentDock for
 Codex notify, fork, jump, and menu behavior. See
 [docs/codex-notify.md](docs/codex-notify.md) for the migration boundary.
 
-The existing tmux-resurrect hooks remain enabled for Codex-only layouts. They
-are independent of AgentDock's core history and do not provide Pi recovery.
+Codex recovery continues to use its own thread cache and restore hooks.
+The shared layout save hook preserves the Codex resume commands.
 
 ## 状态栏
 
