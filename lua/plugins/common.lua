@@ -235,13 +235,14 @@ return {
       end
 
       local function lsp_definition_split()
-        local params = vim.lsp.util.make_position_params()
-        vim.lsp.buf_request(0, "textDocument/definition", params, function(err, result, ctx)
+        vim.lsp.buf_request(0, "textDocument/definition", function(client)
+          return vim.lsp.util.make_position_params(0, client.offset_encoding)
+        end, function(err, result, ctx)
           if err or not result or vim.tbl_isempty(result) then
             return
           end
           local location = result
-          if vim.tbl_islist(result) then
+          if vim.islist(result) then
             location = result[1]
           end
           local client = ctx and vim.lsp.get_client_by_id(ctx.client_id) or nil
@@ -252,7 +253,7 @@ return {
             vim.cmd("split")
           end
           vim.cmd("wincmd =")
-          vim.lsp.util.jump_to_location(location, encoding)
+          vim.lsp.util.show_document(location, encoding, { focus = true })
         end)
       end
 
