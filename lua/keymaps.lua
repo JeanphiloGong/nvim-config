@@ -107,7 +107,14 @@ local function export_mermaid(format)
   local current_job = { cancelled = false, handle = nil }
   active_mermaid_jobs[job_key] = current_job
 
-  local ok, handle_or_err = pcall(vim.system, { "mmdc", "-i", abs_input, "-o", output }, { text = true }, function(obj)
+  local mmdc_args = { "mmdc" }
+  local puppeteer_config = vim.fn.expand("~/.config/mermaid/puppeteer.json")
+  if vim.fn.filereadable(puppeteer_config) == 1 then
+    vim.list_extend(mmdc_args, { "--puppeteerConfigFile", puppeteer_config })
+  end
+  vim.list_extend(mmdc_args, { "-i", abs_input, "-o", output })
+
+  local ok, handle_or_err = pcall(vim.system, mmdc_args, { text = true }, function(obj)
     vim.schedule(function()
       if active_mermaid_jobs[job_key] ~= current_job then
         return
