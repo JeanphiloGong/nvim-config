@@ -1,6 +1,6 @@
 ---
 name: nvim-machine-bootstrap-skill
-description: "v0.1.1 - Bootstrap or migrate this Neovim and tmux workspace on Linux or WSL, including dependency checks, profile-aware configuration links, plugin setup, Codex pane recovery, and verification. Use when a user clones this repository on a new machine, migrates the workspace, enables tmux/Codex integration, or asks to repair a missing local development dependency."
+description: "v0.2.1 - Bootstrap or migrate this Neovim and tmux workspace on Linux or WSL, including public AgentDock installation, Pi session recovery, Codex notify integration, profile-aware configuration links, and verification."
 ---
 
 # Nvim Machine Bootstrap Skill
@@ -99,26 +99,39 @@ existing configuration.
    - Clone `tmux-plugins/tpm` into `~/.tmux/plugins/tpm` only when it is
      absent. Start the tmux server, source the selected `~/.tmux.conf`, run
      `~/.tmux/plugins/tpm/bin/install_plugins`, then source the config again.
-   - Treat Codex pane recovery as part of the tracked tmux profiles. Once TPM
-     has installed `tmux-resurrect` and `tmux-continuum`, sourcing the profile
-     activates `bin/codex-tmux-resurrect`; do not add another plugin or helper
-     symlink for recovery.
+   - The profiles declare the public `JeanphiloGong/tmux-agentdock` plugin.
+     Install it through TPM; do not clone it into a machine-specific path or
+     add an absolute runtime path to the tracked tmux profile.
+   - When Pi is selected, create `~/.pi/agent/extensions/` and link the repo's
+     `~/.config/nvim/pi/extensions/tmux.ts` to `~/.pi/agent/extensions/tmux.ts`.
+     Keep an existing link that resolves to the repo file. If another file or
+     link occupies the destination, stop and ask before replacing it.
+     Run `/reload` in Pi inside tmux. See `../../../pi/README.md` for setup.
+   - Install AgentDock's Pi integration from its TPM checkout by linking
+     `~/.tmux/plugins/tmux-agentdock/pi/agentdock.ts` to
+     `~/.pi/agent/extensions/agentdock.ts`, and expose
+     `~/.tmux/plugins/tmux-agentdock/bin/agentdock` as `agentdock` on Pi's PATH.
+   - For Pi restart recovery, check that the installed AgentDock supports
+     `pi-save` and `pi-resume`. Both `agentdock` and `pi` must resolve in
+     restored shells. See `../../../tmux/README.md` for the save workflow.
 7. Configure optional user-owned integrations separately.
-   - Codex/tmux notifications require an installed and authenticated Codex CLI
-     plus an explicit edit to the user's Codex configuration.
-   - The `f` and `F` bindings only fork a real persisted Codex thread ID from
-     `CODEX_THREAD_ID` or the pane's validated notification cache; do not use
-     `CODEX_SESSION_ID`, a tmux pane, window, or session name as a fallback.
-   - The selected tmux profile starts one `bin/tmux-status-worker` per server.
-     It schedules nonoverlapping Codex thread snapshots every five seconds,
-     samples status every ten seconds, and checks continuum every minute.
-     Saved threads resume after tmux-resurrect recreates the panes.
-     On an already bootstrapped host, a repository update only needs the tmux
-     configuration sourced again; reinstall TPM plugins only when missing.
-   - Recovery state is machine-local. Do not claim that pulling this repository
-     migrates sessions from another server, and do not copy
-     `~/.tmux-codex-resume` without its matching Codex database and rollout
-     files.
+   - AgentDock's Linux profile uses `prefix + M`; its WSL profile uses
+     `prefix + C`. Both profiles use `prefix + f/F` for right/down fork and
+     `prefix + J` for the most recent live Codex or Pi conversation.
+   - The public plugin requires tmux 3.2+, Python 3.10+ with SQLite support,
+     Codex CLI for Codex panes, and Pi 1.10.0+ for Pi panes.
+   - Configure Codex's `notify` command to the installed public plugin hook:
+     `$HOME/.tmux/plugins/tmux-agentdock/bin/agentdock-codex-notify`. Use the
+     actual absolute path in `~/.codex/config.toml` and preserve other hooks.
+   - Configure Pi by linking `pi/agentdock.ts` into
+     `~/.pi/agent/extensions/` and the `agentdock` executable into a directory
+     on Pi's PATH. Run `/reload` after changing the extension.
+   - AgentDock history is machine-local at `~/.tmux-agentdock-history.json`.
+     It contains navigation metadata only; do not copy it as a Codex session
+     migration mechanism.
+   - Both profiles share a layout save hook for Codex and Pi. Preserve the
+     Codex restore hooks and the fixed `agentdock-pi` restore rule. Never
+     infer a Pi session from the most recent file in a project.
    - Language Coach requires the user to fill its external environment file;
      never place an API key in this repository or print it in output.
 8. Verify the finished workstation and report any deferred items.
@@ -133,31 +146,22 @@ the new host, or create a safe symlink to the clone; do not edit every tmux
 command to follow a machine-specific checkout path. The tmux hooks also use
 `~/.config/nvim/tmux/bin/...` directly.
 
-1. Recreate the host baseline: Neovim 0.11+, tmux, Node LTS, Python 3 with
-   SQLite support, TPM, tmux-resurrect, tmux-continuum, and the configured
-   language toolchains.
+1. Recreate the host baseline: Neovim 0.12+, tmux 3.2+, Node LTS, Python
+   3.10+ with SQLite support, TPM, the authenticated Codex CLI when selected,
+   Pi 1.10.0+ when selected, and the configured language toolchains.
 2. Link exactly one profile to `~/.tmux.conf`: use
    `tmux/.tmux.conf.wsl` on WSL and `tmux/.tmux.conf` on native Linux. Source
-   it and install TPM plugins before checking any Codex behavior.
-3. Install and authenticate Codex CLI on the new host. Recreate the notify
-   symlink at `~/.local/bin/codex-tmux-notify`, then update the absolute
-   `notify` path in the new host's `~/.codex/config.toml`. Never copy a Codex
-   credential as a substitute for login.
-4. Decide whether to migrate Codex history. For a fresh history, do not copy
-   the old `~/.tmux-codex-resurrect-state`, tmux resurrect snapshots, or Codex
-   cache; let the new host generate them after the first completed turn. To
-   preserve old threads, migrate the matching `state_5.sqlite` and rollout
-   files under `CODEX_HOME` or `CODEX_SQLITE_HOME`, and verify that the
-   database `rollout_path` values still exist on the new host. Copy the latest
-   resurrect snapshot and `~/.tmux-codex-resurrect-state` only when the new
-   host preserves the referenced project paths and pane layout; otherwise
-   manually run `codex resume <thread_id>` for the threads that matter and
-   create a new snapshot. Thread IDs alone cannot restore a conversation.
-5. After Codex has produced a validated notification, trigger one tmux-resurrect
-   save or wait for continuum. The save hook rewrites each Codex pane command to
-   `codex resume <thread_id>`; the restore hook then rebuilds the pane and
-   global thread cache. Do not test migration by running a real restore until
-   the saved snapshot contains the expected `codex resume` commands.
+   it and install TPM plugins before checking Codex or Pi behavior. The public
+   `JeanphiloGong/tmux-agentdock` plugin is installed by TPM.
+3. Install and authenticate Codex CLI on the new host. Set the absolute
+   `notify` path in `~/.codex/config.toml` to
+   `~/.tmux/plugins/tmux-agentdock/bin/agentdock-codex-notify` after expanding
+   `$HOME`. Never copy a Codex credential as a substitute for login.
+4. When Pi is selected, recreate the `tmux.ts` service extension link from
+   step 6 on the new host. For AgentDock, also recreate
+   `~/.pi/agent/extensions/agentdock.ts` and `~/.local/bin/agentdock`.
+   Ensure `~/.local/bin` is on the environment inherited by Pi, then run
+   `/reload`.
 
 When the new host uses a different home directory, preserve the standard
 `~/.config/nvim` and `~/.codex` locations where possible. If a custom
@@ -203,7 +207,7 @@ copied database with old absolute paths is portable.
 | "Any Neovim or .NET version will work." | This config requires Neovim 0.12+ and pins its C# LSP for .NET 8. |
 | "A short headless wait proves Mason installed." | It can interrupt asynchronous downloads and create a false failure. Wait for completion or use the package's completion signal. |
 | "Optional API features can use placeholder credentials." | Placeholders create broken flows and encourage secrets in the repository. Leave user-owned credentials unset. |
-| "The Linux and WSL tmux files are interchangeable." | Their clipboard integration and Codex menu bindings differ; link exactly one profile based on the detected host. |
+| "The Linux and WSL tmux files are interchangeable." | Their clipboard integration and AgentDock menu bindings differ; link exactly one profile based on the detected host. |
 | "Copying the old tmux snapshot preserves the workstation." | Resurrect snapshots contain old pane paths and commands; generate a new snapshot after migration. |
 | "A thread ID is enough to resume Codex." | `codex resume` also needs the matching `state_5.sqlite` record and rollout file at a valid path. |
 | "Pulling the repository restores sessions from another host." | Recovery uses machine-local Codex database and rollout files; Git only distributes the helper and tmux configuration. |
@@ -219,8 +223,14 @@ copied database with old absolute paths is portable.
   without a direct reason and user approval.
 - tmux is declared ready without recording the selected profile, sourcing it,
   and checking TPM plugin installation.
-- Codex recovery is declared ready without checking both resurrect hooks and a
-  nonempty snapshot from an active Codex pane.
+- AgentDock is declared in the profile but TPM installation or the public
+  plugin's `f/F/J/M|C` bindings are not verified.
+- Pi is declared integrated without checking the extension path and the
+  `agentdock` executable inherited by Pi.
+- Codex notify is declared ready without checking the user's configured
+  `notify` path and one validated completion event.
+- Legacy Codex recovery is declared ready without checking both resurrect
+  hooks and a nonempty snapshot from an active Codex pane.
 
 ## Verification
 
@@ -241,13 +251,31 @@ copied database with old absolute paths is portable.
       `tmux show-options -gv status` reports `2`, and
       `tmux show-options -gv pane-border-status` reports `off` after the
       selected config is sourced.
-- [ ] TPM plugins install, including `tmux-continuum`, and
+- [ ] TPM plugins install, including public `tmux-agentdock`, and
       `tmux source-file ~/.tmux.conf` succeeds.
-- [ ] When Codex/tmux integration is selected, both resurrect hooks reference
-      `bin/codex-tmux-resurrect`, `status-interval` is `5`, and an active Codex
-      pane produces a mode-`600` `~/.tmux-codex-resume` file.
-- [ ] `tmux/test/codex-tmux-resurrect-smoke.sh` passes without restarting or
-      killing the user's live tmux server.
+- [ ] The loaded profile has AgentDock bindings: `f`, `F`, `J`, and `M` on
+      Linux or `C` on WSL.
+- [ ] When Pi is selected, `~/.pi/agent/extensions/tmux.ts` resolves to the
+      repo's `pi/extensions/tmux.ts`. In a tmux pane, run `/reload` then `/tmux`
+      in Pi and confirm the reported session, window and pane match its location.
+- [ ] When verifying Pi, use a disposable tmux session and ask Pi to start
+      `cat` as `bootstrap-probe`.
+      Confirm `tmux_list` shows the service, send a line with `tmux_send` and
+      read it back with `tmux_read`. Use `tmux_stop` and `tmux_restart` and
+      confirm the service accepts input again in the same pane. Close the test
+      session when finished.
+- [ ] `~/.pi/agent/extensions/agentdock.ts` exists and `agentdock` is
+      executable on the PATH inherited by Pi.
+- [ ] When Codex integration is selected, the user's `notify` configuration
+      points to `tmux-agentdock/bin/agentdock-codex-notify` and a fixture or
+      real completion updates AgentDock state.
+- [ ] When Pi recovery is selected, verify `@resurrect-hook-post-save-layout`
+      invokes `tmux-resurrect-save` and `@resurrect-processes` includes
+      `agentdock-pi->agentdock pi-resume`. Run the plugin's isolated
+      `python3 tests/test_pi_resurrect.py` with tmux-resurrect installed.
+      Save a fresh layout after registration. Old layouts lack Pi IDs.
+- [ ] Legacy Codex recovery is either verified separately or explicitly
+      recorded as deferred; it is not required for AgentDock core.
 - [ ] The selected copy-mode `y` binding uses OSC 52 without leaving copy mode
       on both Linux and WSL.
 - [ ] The selected profile retains the configured Git/status layout, Codex

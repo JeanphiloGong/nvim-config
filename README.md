@@ -11,6 +11,7 @@
 │   └── plugins/            # 插件拆分配置
 ├── docs/
 │   └── plugins.md          # 插件与使用速览（新手首选）
+├── .agents/skills/          # Shared Agent Skills for Codex/Pi-compatible discovery
 ├── tmux/.tmux.conf         # tmux 配置
 └── test/                   # TypeScript 缩进示例
 ```
@@ -138,8 +139,13 @@ source ~/.bashrc
    `ln -sf ~/.config/nvim/tmux/.tmux.conf ~/.tmux.conf`；WSL 执行
    `ln -sf ~/.config/nvim/tmux/.tmux.conf.wsl ~/.tmux.conf`。
 3) 启动 tmux 后执行 `tmux source ~/.tmux.conf`，再按 `prefix + I` 安装插件。
-4) Linux 用 `prefix + M`、WSL 用 `prefix + C` 打开 Codex / Orch 菜单；agent
-   编排主线已迁移到独立 ApiaryDeck 项目。
+4) tmux profile already declares the public `JeanphiloGong/tmux-agentdock`
+   plugin. Linux uses `prefix + M`; WSL uses `prefix + C` for the AgentDock
+   menu. `prefix + f/F` forks right/down and `prefix + J` jumps to the latest
+   live Codex or Pi conversation.
+5) On a new machine, use the project skill at
+   `.agents/skills/nvim-machine-bootstrap-skill/SKILL.md` for the dependency,
+   profile, Codex hook, Pi extension, and verification checklist.
 
 ## 实用命令
 - `:Time` 在光标处插入当前时间戳（YYYY-MM-DD HH:MM:SS）。

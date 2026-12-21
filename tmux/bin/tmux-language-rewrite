@@ -146,17 +146,17 @@ history_upsert_impl() {
   context_text="$9"
   tmp="${history_file}.tmp.$$"
 
-  awk -F '\t' -v OFS='\t' \
-    -v req="$req" \
-    -v ts="$ts" \
-    -v backend_label="$backend_label" \
-    -v in_text="$in_text" \
-    -v en_text="$en_text" \
-    -v best_text="$best_text" \
-    -v note_text="$note_text" \
-    -v tip_text="$tip_text" \
-    -v context_text="$context_text" '
+  # awk -v interprets literal backslashes (including \n and \t) in study text.
+  LC_COACH_INPUT="$in_text" LC_COACH_EN="$en_text" LC_COACH_BEST="$best_text" \
+    LC_COACH_NOTE="$note_text" LC_COACH_TIP="$tip_text" LC_COACH_CONTEXT="$context_text" \
+    awk -F '\t' -v OFS='\t' -v req="$req" -v ts="$ts" -v backend_label="$backend_label" '
     BEGIN {
+      in_text = ENVIRON["LC_COACH_INPUT"]
+      en_text = ENVIRON["LC_COACH_EN"]
+      best_text = ENVIRON["LC_COACH_BEST"]
+      note_text = ENVIRON["LC_COACH_NOTE"]
+      tip_text = ENVIRON["LC_COACH_TIP"]
+      context_text = ENVIRON["LC_COACH_CONTEXT"]
       found = 0
     }
     NF >= 8 && $2 == req {
@@ -616,7 +616,7 @@ result="$polished_english"
 ts="$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date)"
 in_text="$(normalize_line "$input")"
 
-if is_active_request; then
+if [ "$in_text" != "test" ] && is_active_request; then
   history_upsert \
     "$request_id" \
     "$ts" \
@@ -627,6 +627,11 @@ if is_active_request; then
     "$history_note" \
     "$history_tip" \
     "$history_context"
+  if [ -n "${TMUX_LANG_OBSIDIAN_VAULT:-}" ]; then
+    exporter="$(dirname -- "${BASH_SOURCE[0]}")/tmux-language-export.py"
+    python3 "$exporter" "$TMUX_LANG_OBSIDIAN_VAULT" --history "$history_file" >/dev/null ||
+      append_log "obsidian_export_failed" "Retry the English Practice import."
+  fi
 fi
 
 copy_result "$result" "BEST"

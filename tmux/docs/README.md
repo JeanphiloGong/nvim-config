@@ -10,6 +10,10 @@ Use this page when you need the deeper guide for one tmux subsystem.
 - tmux source install notes: [tmux-install.md](tmux-install.md)
 - Windows / WSL clipboard: [windows-wsl-clipboard.md](windows-wsl-clipboard.md)
 
+## AgentDock
+
+- Production plugin and English implementation tutorials: [tmux-agentdock](https://github.com/JeanphiloGong/tmux-agentdock) and [tmux-agentdock-tutorials](https://github.com/JeanphiloGong/tmux-agentdock-tutorials)
+
 ## Daily Operation
 
 - Language Coach: [language-coach.md](language-coach.md)

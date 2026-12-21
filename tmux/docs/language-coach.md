@@ -18,23 +18,30 @@ English sentence.
 
 ## Configuration
 
-The real config file lives outside the repository:
+The Language Coach runtime is installed through the separate TPM plugin:
+
+```tmux
+set -g @plugin 'JeanphiloGong/tmux-language-coach'
+set -g @language_coach_obsidian_vault "$HOME/Documents/Obsidian Vault"
+```
+
+The real API config file lives outside both repositories:
 
 ```sh
 ~/.config/tmux-language-rewrite/language.env
 ```
 
-The repository only includes a copyable template:
+The plugin repository includes a copyable template:
 
 ```sh
-tmux/.env.example
+$HOME/.tmux/plugins/tmux-language-coach/.env.example
 ```
 
 Initialize a new machine with:
 
 ```sh
 mkdir -p ~/.config/tmux-language-rewrite
-cp ~/.config/nvim/tmux/.env.example ~/.config/tmux-language-rewrite/language.env
+cp "$HOME/.tmux/plugins/tmux-language-coach/.env.example" ~/.config/tmux-language-rewrite/language.env
 chmod 600 ~/.config/tmux-language-rewrite/language.env
 ```
 
@@ -80,6 +87,9 @@ History is stored locally at:
 ~/.tmux-language-history
 ```
 
+The coach processes `test` as usual and skips the history entry when it is
+the entire input after trimming surrounding whitespace.
+
 Failures write a non-sensitive reason to:
 
 ```sh
@@ -106,6 +116,35 @@ The clipboard path is:
 6. `xsel`
 7. `win32yank.exe`
 8. `clip.exe`
+
+## English Practice in Obsidian
+
+Both profiles set the vault through `@language_coach_obsidian_vault`. To use
+another existing vault on one machine, override it in the local `language.env`.
+
+```sh
+export TMUX_LANG_OBSIDIAN_VAULT="$HOME/Documents/Obsidian Vault"
+```
+
+After a successful `prefix + e` request, the coach imports missing history
+entries into `Knowledge/English/YYYY/YYYY-MM-DD.md` in that vault. Each date
+gets one note, and entries from the same day share that note. Try saying each
+original sentence in English, then expand its answer in Obsidian for the
+natural wording and usage tip. In Neovim, `Space n f` finds the notes by name.
+
+To import existing history immediately or retry a failed export, run the
+following command. Repeated imports preserve handwritten text in existing
+date notes and use hidden entry markers to skip translations already present.
+Keep these markers when editing. The exporter also moves the generated legacy
+`English Practice.md` note into date notes when it contains no handwritten text.
+The practice notes follow your vault's existing sync settings.
+
+```sh
+python3 "$HOME/.tmux/plugins/tmux-language-coach/bin/tmux-language-export.py" "$HOME/Documents/Obsidian Vault"
+```
+
+To turn off automatic export on one machine, set `export TMUX_LANG_OBSIDIAN_VAULT=""`
+in its `language.env`.
 
 ## Related Docs
 

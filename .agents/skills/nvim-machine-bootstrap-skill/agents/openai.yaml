@@ -1,0 +1,4 @@
+interface:
+  display_name: "Neovim Machine Bootstrap"
+  short_description: "v0.2.1 - Bootstrap or migrate Neovim, tmux, public AgentDock, Pi recovery, and Codex notify on Linux/WSL"
+  default_prompt: "Use $nvim-machine-bootstrap-skill to bootstrap or migrate this Neovim and tmux workstation, install the public AgentDock plugin, configure the correct Linux or WSL profile, wire the Pi extension and Codex notify hook when selected, verify dependencies, and report deferred user-owned setup."

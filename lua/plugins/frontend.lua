@@ -37,7 +37,9 @@ return {
           local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
           if lang and vim.list_contains(treesitter.get_installed("parsers"), lang) then
             vim.treesitter.start(args.buf, lang)
-            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            if vim.treesitter.query.get(lang, "indents") then
+              vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end
           end
         end,
       })
