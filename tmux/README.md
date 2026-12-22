@@ -25,6 +25,9 @@ WSL 使用 `tmux/.tmux.conf.wsl` 替换上面的配置路径。
 
 | 快捷键 | 作用 |
 | --- | --- |
+| `<prefix> + s`（小写） | 打开 tmux 原生会话树。 |
+| `<prefix> + w` | 打开 tmux 原生窗口树。 |
+| `<prefix> + S`（大写） | 只列出正在运行 Codex 或 Pi 的会话，可展开窗口和窗格并预览。 |
 | `<prefix> + M`（Linux）/ `<prefix> + C`（WSL） | 打开 AgentDock 最近完成的 Codex / Pi 会话菜单。 |
 | `<prefix> + J` | 跳回最近一次仍然有效的 Codex / Pi 会话。 |
 | `<prefix> + f` | 在右侧从当前 Codex 或 Pi 会话创建独立 fork。 |
@@ -40,9 +43,19 @@ WSL 使用 `tmux/.tmux.conf.wsl` 替换上面的配置路径。
 
 ## AgentDock
 
-AgentDock is installed as a separate TPM plugin. It owns `f`, `F`, `J`, and the
+AgentDock is installed as a separate TPM plugin. It owns `f`, `F`, `J`, `S`, and the
 profile-specific menu key. Configure Codex and Pi adapters in the plugin
 repository; this checkout does not contain the plugin's runtime files.
+
+`Ctrl-a` 后按 `Shift+s` 打开筛选后的 tmux 会话树。每个会话只占一行，显示 Agent 总数，
+有等待或工作中的任务时再显示对应数量。按 `→` 或 `l` 展开，只列出有 Agent 的窗口和窗格。
+用 `↑/↓` 或 `j/k` 移动，`←` 或 `h` 折叠，`q` 或 `Esc` 退出。回车跳到选中的 Agent。
+在会话或窗口行按回车时，优先进入当前聚焦的 Agent，其次选该窗口或会话中的第一个 Agent。
+
+下方是 tmux 原生预览。会话和窗口预览会包含同组的其他终端，选中窗格可单独预览 Agent。
+按 `v` 切换预览。列表约每两秒刷新一次，根据终端提示推断 `WAITING`（等你处理）、
+`WORKING`（工作中）、`IDLE`（空闲）或 `UNKNOWN`（无法判断）。只有当前进程能匹配到
+最近 12 条完成记录时才显示时间。没有 Agent 时只显示提示。
 
 For local development, use the plugin checkout directly:
 
