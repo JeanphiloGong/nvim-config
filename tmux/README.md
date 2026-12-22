@@ -132,6 +132,8 @@ The shared layout save hook preserves the Codex resume commands.
 - 第 2 行左侧：当前 pane 路径的 Git 分支和 dirty/ahead/behind 标记
 - 第 2 行右侧：AgentDock、Language Coach 和短编排反馈共用的消息槽
 
+WSL 使用 AgentDock 的 `status` 模式。Codex 或 Pi 完成后，第二行显示本地完成时间（`[HH:MM:SS]`）、会话名、窗口和窗格编号、工作目录名及回复首行（最多 80 个字符）。时间和摘要保持不变，直到下一条消息覆盖。所有连接到该 tmux 服务的客户端都能看到摘要，不会弹窗。此功能需要安装支持 `status` 模式的 AgentDock。
+
 状态栏只显示缓存；`bin/tmux-status-worker` 每个 tmux server 运行一份，每 10 秒更新 CPU/RAM 和可见 pane 的 Git 信息，每 5 秒调度不重叠的 Codex 快照，每分钟检查自动保存。切换项目后 Git 信息最迟在下一次采样更新。
 
 ## 安装与平台说明
