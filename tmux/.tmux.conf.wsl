@@ -10,6 +10,7 @@ set-option -sa terminal-overrides ',screen-256color:Ms=\E]52;%p1%s;%p2%s\007'
 
 # 鼠标支持（含滚动与选择）
 set -g mouse on
+bind-key -n M-MouseDown1Pane run-shell -b -t = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/tmux/bin/tmux-open-url" "#{mouse_x}" h#{q:mouse_hyperlink} #{pane_id} #{mouse_y} #{?scroll_position,#{scroll_position},0}'
 
 # 复制模式使用 vi 风格按键
 setw -g mode-keys vi

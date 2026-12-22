@@ -1,0 +1,26 @@
+import ctypes
+import os
+import re
+import subprocess
+import sys
+
+# tmux reports terminal columns, including both cells of wide characters.
+column, link, pane, row, scroll = sys.argv[1:]
+url = link[1:]
+if not url:
+    y = str(int(row) - int(scroll))
+    text = subprocess.check_output(
+        ["tmux", "capture-pane", "-pt", pane, "-S", y, "-E", y], text=True
+    ).rstrip("\n")
+    width = ctypes.CDLL(None).wcswidth
+    for match in re.finditer(r"""https?://[^\s<>"`，。！？、（）【】]+""", text, re.I):
+        start = width(text, match.start())
+        if start <= int(column) < start + width(match.group(), len(match.group())):
+            url = match.group().rstrip(".,;:!'")
+            for left, right in ("()", "[]", "{}"):
+                if url.endswith(right) and url.count(right) > url.count(left):
+                    url = url[:-1]
+            break
+
+if re.fullmatch(r"https?://[^\s\x00-\x1f]+", url, re.I):
+    os.execlp("google-chrome", "google-chrome", url)

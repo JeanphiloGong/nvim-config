@@ -140,6 +140,11 @@ The shared layout save hook preserves the Codex resume commands.
 - tmux 3.6 源码安装：[docs/tmux-install.md](docs/tmux-install.md)
 - Windows / WSL 剪贴板：[docs/windows-wsl-clipboard.md](docs/windows-wsl-clipboard.md)
 
+### Windows Terminal 中打开链接
+
+在 WSL tmux 中用 `Alt + 左键` 点击 HTTP/HTTPS 超链接或单行网址，通过 WSL 的
+`google-chrome` 打开。需安装 Python 3 和 Linux Chrome。`Ctrl + 左键` 仍由 Windows Terminal 处理。
+
 ### WezTerm 精确鼠标选择
 
 在 WezTerm 中将 `bypass_mouse_reporting_modifiers` 设为 `ALT` 后，
