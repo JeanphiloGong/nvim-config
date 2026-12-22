@@ -23,4 +23,6 @@ if not url:
             break
 
 if re.fullmatch(r"https?://[^\s\x00-\x1f]+", url, re.I):
+    with open(os.devnull, "w") as sink:
+        os.dup2(sink.fileno(), sys.stdout.fileno())
     os.execlp("google-chrome", "google-chrome", url)
