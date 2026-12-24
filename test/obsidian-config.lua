@@ -42,14 +42,14 @@ local ok, err = xpcall(function()
     assert(vim.fn.maparg("<leader>n" .. suffix, "n") ~= "", "Missing note key: " .. suffix)
   end
   vim.o.columns, vim.o.lines = 160, 50
-  vim.fn.mkdir(vault .. "/00-收件箱", "p")
-  vim.fn.mkdir(vault .. "/04-CodeWiki/Concepts", "p")
+  vim.fn.mkdir(vault .. "/Inbox", "p")
+  vim.fn.mkdir(vault .. "/CodeWiki/Concepts", "p")
   vim.fn.mkdir(project, "p")
   vim.fn.writefile({ "package example" }, project .. "/main.go")
-  local concept = vault .. "/04-CodeWiki/Concepts/go-slices.md"
-  local inbox = vault .. "/00-收件箱/learning.md"
-  vim.fn.writefile({ "# My notes", "", "[Go slices](04-CodeWiki/Concepts/go-slices.md)" }, vault .. "/Home.md")
-  vim.fn.writefile({ "# Learning", "", "[[04-CodeWiki/Concepts/go-slices]]" }, inbox)
+  local concept = vault .. "/CodeWiki/Concepts/go-slices.md"
+  local inbox = vault .. "/Inbox/learning.md"
+  vim.fn.writefile({ "# My notes", "", "[Go slices](CodeWiki/Concepts/go-slices.md)" }, vault .. "/Home.md")
+  vim.fn.writefile({ "# Learning", "", "[[CodeWiki/Concepts/go-slices]]" }, inbox)
   vim.fn.writefile({ "# Go slices", "", "<!-- learning-wiki:source:fixture:start -->",
     "A slice shares backing storage.", "<!-- learning-wiki:source:fixture:end -->" }, concept)
   local original_concept = read(concept)
@@ -108,11 +108,11 @@ local ok, err = xpcall(function()
   key("n")
   vim.fn.input = original_input
   local note = vim.api.nvim_buf_get_name(0)
-  assert(note == vault .. "/00-收件箱/测试-随手记.md", "New note did not use a readable inbox filename: " .. note)
+  assert(note == vault .. "/Inbox/测试-随手记.md", "New note did not use a readable inbox filename: " .. note)
   assert(vim.fn.filereadable(note) == 1 and not read(note):find("---", 1, true), "New note added metadata")
 
   key("d")
-  local daily = vault .. "/01-日记/" .. os.date("%Y-%m-%d") .. ".md"
+  local daily = vault .. "/Journal/" .. os.date("%Y-%m-%d") .. ".md"
   assert(vim.wait(5000, function() return vim.api.nvim_buf_get_name(0) == daily end, 10), "Daily key used another date or directory")
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "Today's handwritten record." })
   vim.cmd.write()

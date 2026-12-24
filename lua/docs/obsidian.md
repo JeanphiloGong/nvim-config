@@ -2,7 +2,7 @@
 
 `obsidian-nvim/obsidian.nvim` is pinned to `v3.16.10` and uses the entire
 `~/Documents/Obsidian Vault` workspace, including personal notes and
-`04-CodeWiki`. It loads on Markdown files, its command, or a note keymap.
+`CodeWiki`. It loads on Markdown files, its command, or a note keymap.
 The existing Telescope picker provides note lists, previews and text search.
 Obsidian desktop is optional; Neovim and `ripgrep` provide these workflows.
 
@@ -10,8 +10,8 @@ Obsidian desktop is optional; Neovim and `ripgrep` provide these workflows.
 | --- | --- | --- |
 | `Space n f` | Find a note by name | `:Obsidian quick_switch` |
 | `Space n s` | Search note contents | `:Obsidian search` |
-| `Space n n` | Create a note in `00-收件箱` | `:Obsidian new` |
-| `Space n d` | Open or create today's `01-日记/YYYY-MM-DD.md` | `:Obsidian today` |
+| `Space n n` | Create a note in `Inbox` | `:Obsidian new` |
+| `Space n d` | Open or create today's `Journal/YYYY-MM-DD.md` | `:Obsidian today` |
 | `Space n b` | Find references to the current note | `:Obsidian backlinks` |
 | `Space n e` | Browse the vault directory in a new tab | |
 | `Space n h` | Open `Home.md` in a new tab | |
@@ -41,7 +41,7 @@ instead of restricting the results to references to that heading.
 The config keeps raw Markdown visible and disables automatic frontmatter
 management. Existing handwritten sections and generated Wiki blocks are not
 rewritten by the plugin's metadata handling. Code explanations still enter
-`04-CodeWiki` through their existing completion hook; `Space a w` opens that
+`CodeWiki` through their existing completion hook; `Space a w` opens that
 code index.
 
 The vault directory is created on first plugin use when missing. On a new

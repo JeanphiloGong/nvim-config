@@ -1,10 +1,10 @@
 # Learning Wiki
 
 Completed code explanations and follow-ups become English concept notes in
-`~/Documents/Obsidian Vault/04-CodeWiki`. Open the parent folder
+`~/Documents/Obsidian Vault/CodeWiki`. Open the parent folder
 `~/Documents/Obsidian Vault` with Obsidian's **Open folder as vault** to keep
 personal notes and code learning in one vault. `Home.md` is the personal entry
-point; `04-CodeWiki/Learning.md` is the code index. Obsidian builds backlinks
+point; `CodeWiki/Learning.md` is the code index. Obsidian builds backlinks
 and its graph from the relative Markdown links. No Obsidian plugin, paid
 service, or desktop process is needed for generation.
 
@@ -17,22 +17,26 @@ remain English. The folder conventions are:
 
 | Folder | Contents |
 | --- | --- |
-| `00-收件箱/` | Quick captures and ideas without a settled topic |
-| `01-日记/` | Daily entries named `YYYY-MM-DD.md` |
-| `02-主题笔记/` | Work and projects, learning, life plans, and reflections |
-| `03-附件/` | Attachments |
-| `04-CodeWiki/` | Automatically organized code explanations |
+| `Inbox/` | Quick captures and ideas without a settled topic |
+| `Journal/` | Daily entries named `YYYY-MM-DD.md` |
+| `Projects/` | Project goals, plans and progress |
+| `Knowledge/` | Reusable concepts and learning notes |
+| `Personal/` | Life plans and reflections |
+| `Templates/` | Note templates |
+| `System/` | Vault conventions and synchronization |
+| `Attachments/` | Attachments |
+| `CodeWiki/` | Automatically organized code explanations |
 
 Create topic subfolders when you need them. The automatic processor only
-manages `04-CodeWiki`; it does not reorganize personal notes. On another
+manages `CodeWiki`; it does not reorganize personal notes. On another
 device, copy or synchronize the entire `Obsidian Vault`, including the hidden
-`04-CodeWiki/.learning-wiki` directory. The editor configuration does not
+`CodeWiki/.learning-wiki` directory. The editor configuration does not
 synchronize your notes or create the personal home page. The processor can
 create its code subfolder on the first successful explanation.
 
 To migrate an existing `~/Documents/Learning Wiki`, finish pending updates,
 close editors using its old location, and move that entire folder to
-`~/Documents/Obsidian Vault/04-CodeWiki` before the next update. Preserve all
+`~/Documents/Obsidian Vault/CodeWiki` before the next update. Preserve all
 hidden files; the relative internal links remain valid. The new defaults use
 the destination directly. An explicit `vim.g.learning_wiki_vault` or `--vault`
 still selects a custom output directory.
@@ -63,7 +67,7 @@ To change the vault or disable automatic updates, set these before plugin
 initialization in your Neovim configuration:
 
 ```lua
-vim.g.learning_wiki_vault = vim.fn.expand("~/Documents/Obsidian Vault/04-CodeWiki")
+vim.g.learning_wiki_vault = vim.fn.expand("~/Documents/Obsidian Vault/CodeWiki")
 vim.g.learning_wiki_enabled = false -- Omit this line to enable automatic updates.
 ```
 
@@ -73,7 +77,7 @@ made. Retry a completed record or import older completed records explicitly:
 
 ```sh
 uv run --no-project --python 3.12 python ~/.config/nvim/tools/learning-wiki/wiki.py \
-  --vault "$HOME/Documents/Obsidian Vault/04-CodeWiki" \
+  --vault "$HOME/Documents/Obsidian Vault/CodeWiki" \
   "/absolute/path/to/completed-explanation.md"
 ```
 
@@ -84,7 +88,7 @@ successful completions. Custom provider credentials can be selected with
 
 ## Files and ownership
 
-Inside `04-CodeWiki`:
+Inside `CodeWiki`:
 
 ```text
 Learning.md                 Index linking to concepts and conversations
