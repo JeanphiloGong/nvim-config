@@ -141,8 +141,8 @@ unbind-key -q E
 unbind-key -T copy-mode-vi y
 unbind-key -T copy-mode y
 
-bind-key -T copy-mode-vi y send-keys -X copy-selection-no-clear
-bind-key -T copy-mode y     send-keys -X copy-selection-no-clear
+bind-key -T copy-mode-vi y send-keys -X copy-selection
+bind-key -T copy-mode y     send-keys -X copy-selection
 
 # WezTerm bypasses application mouse reporting for Alt; Shift is reserved for
 # precise tmux selection and is forwarded to these bindings.
