@@ -14,8 +14,10 @@ ln -s ~/.tmux/plugins/tmux-agentdock/pi/agentdock.ts ~/.pi/agent/extensions/agen
 
 ## Service placement
 
-`tmux_start` defaults to `smart`. It splits the largest usable pane in the current window belonging to Pi or a service started from this Pi pane. Like Neovim's `gd`, it favors adding a row when there are more columns, or a column when there are more rows. With equal counts it splits wide panes to the right and others down.
+`tmux_start` defaults to `smart`. Each launch balances a grid within the largest usable contiguous group of Pi and its own service panes. The grid uses the group's aspect ratio and keeps at least 48 columns and 14 rows per pane. Earlier columns get fewer panes when the count is uneven, usually giving Pi more space.
 
-Each half must fit at least 48 columns and 14 rows. If neither direction fits any eligible pane or the window is zoomed, Pi opens a named window in the same session. Existing layouts are not retiled. Services created before this update have no owner tag and are skipped.
+For example, a 104 by 52 area fits Pi and five services in two columns of three. The sixth service gets a named window in the same session. A zoomed window also sends new services to a named window.
+
+Manual panes, services owned by another Pi pane and services without an owner tag form boundaries. Their dimensions stay unchanged. Closing a pane leaves resizing to tmux until the next smart launch.
 
 Explicit `right` and `down` split Pi itself without the size guard. `window` always opens a named window. The tool rejects duplicate window or service names and reports the resulting tmux address. Check service readiness separately.

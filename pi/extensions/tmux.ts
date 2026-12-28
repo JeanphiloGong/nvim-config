@@ -10,6 +10,102 @@ const serviceNamePattern = "^[A-Za-z0-9_-]+$";
 const keyPattern = "^[^\\s;{}\\x00-\\x1f\\x7f]+$";
 const maxCapturedBytes = 50 * 1024;
 
+type Region = {
+	width: number;
+	height: number;
+	x: number;
+	y: number;
+	start: number;
+	end: number;
+	ids: string[];
+};
+
+// A tmux layout is a tree of side-by-side {...} and stacked [...] cells.
+// Keep the original text outside each contiguous group of owned siblings.
+function managedRegions(layout: string, owned: Set<string>) {
+	const regions: Region[] = [];
+	const header = /(\d+)x(\d+),(\d+),(\d+)(?:,(\d+)|[\[{])/y;
+	let cursor = 5; // Skip the four-digit checksum and comma.
+	function readCell(): Region {
+		const start = cursor;
+		header.lastIndex = start;
+		const match = header.exec(layout);
+		if (!match) throw new Error("Unsupported tmux layout.");
+		cursor = header.lastIndex;
+		const [, width, height, x, y, id] = match;
+		const cell: Region = { width: +width, height: +height, x: +x, y: +y, start, end: cursor, ids: [] };
+		if (id !== undefined) {
+			if (owned.has(`%${id}`)) cell.ids.push(id);
+			return cell;
+		}
+
+		const groups: Region[] = [];
+		let group: Region | undefined;
+		let allOwned = true;
+		do {
+			const child = readCell();
+			if (!child.ids.length) {
+				allOwned = false;
+				group = undefined;
+			} else if (!group) {
+				group = child;
+				groups.push(group);
+			} else {
+				group.width = child.x + child.width - group.x;
+				group.height = child.y + child.height - group.y;
+				group.end = child.end;
+				group.ids.push(...child.ids);
+			}
+		} while (layout[cursor++] === ",");
+		cell.end = cursor;
+		// Replace a fully owned container as a whole, never just its children.
+		if (allOwned && group) cell.ids = group.ids;
+		else regions.push(...groups);
+		return cell;
+	}
+	const root = readCell();
+	if (root.ids.length) return [root];
+	return regions.sort((a, b) => b.width * b.height - a.width * a.height);
+}
+
+function gridColumns({ width, height }: Region, count: number) {
+	// Each cell needs 48 columns, 14 rows and a divider between neighbors.
+	const maxRows = Math.floor((height + 1) / 15);
+	const maxCols = Math.min(count, Math.floor((width + 1) / 49));
+	if (count > maxRows * maxCols) return 0;
+	const ideal = Math.round(Math.sqrt(count * width / (2 * height)));
+	return Math.min(maxCols, Math.max(Math.ceil(count / maxRows), ideal));
+}
+
+function balancedLayout(layout: string, region: Region, columns: number) {
+	const { width, height, x, y, ids } = region;
+	const size = (total: number, count: number, index: number) =>
+		Math.floor((total + 1) / count) - 1 + (index < (total + 1) % count ? 1 : 0);
+	let left = x;
+	let next = 0;
+	const cells = Array.from({ length: columns }, (_, col) => {
+		const w = size(width, columns, col);
+		// Put fewer panes in the first columns so Pi normally gets more rows.
+		const rows = Math.floor((ids.length - next) / (columns - col));
+		let top = y;
+		const leaves = Array.from({ length: rows }, (_, row) => {
+			const h = size(height, rows, row);
+			const leaf = `${w}x${h},${left},${top},${ids[next++]}`;
+			top += h + 1;
+			return leaf;
+		});
+		const cell = rows === 1 ? leaves[0] : `${w}x${height},${left},${y}[${leaves.join(",")}]`;
+		left += w + 1;
+		return cell;
+	});
+	const grid = columns === 1 ? cells[0] : `${width}x${height},${x},${y}{${cells.join(",")}}`;
+	const body = layout.slice(5, region.start) + grid + layout.slice(region.end);
+	// tmux checks a rotating 16-bit sum before accepting a custom layout.
+	let sum = 0;
+	for (const char of body) sum = (((sum >> 1) | (sum << 15)) + char.charCodeAt(0)) & 0xffff;
+	return `${sum.toString(16).padStart(4, "0")},${body}`;
+}
+
 type ServiceInfo = {
 	name: string;
 	pane: string;
@@ -53,32 +149,23 @@ export default function tmuxServices(pi: ExtensionAPI) {
 	}
 
 	async function smartSplit(signal?: AbortSignal) {
-		const format = "#{pane_id} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_dead} #{window_zoomed_flag} #{@pi_service_owner}";
-		const layout = await tmux(["list-panes", "-t", pane, "-F", format], signal);
-		const columns = new Set<string>();
-		const rows = new Set<string>();
-		const candidates = [];
-		for (const line of layout.split("\n")) {
-			const [id, left, top, width, height, dead, zoomed, owner] = line.split(" ");
-			if (zoomed === "1") return undefined;
-			columns.add(left);
-			rows.add(top);
-			if (dead === "0" && (id === pane || owner === pane)) {
-				candidates.push({ id, width: Number(width), height: Number(height) });
-			}
+		const snapshot = await tmux([
+			"list-panes", "-t", pane, "-F", "#{pane_id} #{pane_dead} #{@pi_service_owner}",
+			";", "display-message", "-p", "-t", pane, "#{window_zoomed_flag} #{window_layout}",
+		], signal);
+		const lines = snapshot.split("\n");
+		const [zoomed, layout] = lines.pop()!.split(" ");
+		if (zoomed === "1") return undefined;
+		const owned = new Set<string>();
+		for (const line of lines) {
+			const [id, dead, owner] = line.split(" ");
+			if (dead === "0" && (id === pane || owner === pane)) owned.add(id);
 		}
-
-		// Follow gd's row/column preference, but only split our largest usable pane.
-		// Allow one cell for the divider and leave both halves readable.
-		const minWidth = 48;
-		const minHeight = 14;
-		candidates.sort((a, b) => b.width * b.height - a.width * a.height);
-		for (const { id, width, height } of candidates) {
-			const canRight = width >= 2 * minWidth + 1 && height >= minHeight;
-			const canDown = height >= 2 * minHeight + 1 && width >= minWidth;
-			if (!canRight && !canDown) continue;
-			const preferRight = rows.size > columns.size || (rows.size === columns.size && width >= 2 * height);
-			return ["split-window", canRight && (!canDown || preferRight) ? "-h" : "-v", "-t", id];
+		for (const region of managedRegions(layout, owned)) {
+			const columns = gridColumns(region, region.ids.length + 1);
+			if (!columns) continue;
+			const last = region.ids[region.ids.length - 1];
+			return { owned, region, columns, args: ["split-window", columns > 1 ? "-h" : "-v", "-t", `%${last}`] };
 		}
 	}
 
@@ -239,10 +326,9 @@ export default function tmuxServices(pi: ExtensionAPI) {
 			);
 			if (matches) throw new Error(`Name already in use at ${matches}. Inspect the existing service before starting another.`);
 
-			let args = ["new-window", "-n", name, "-t", `${session}:`];
-			if (placement === "smart") {
-				args = (await smartSplit(signal)) ?? args;
-			} else if (placement === "right" || placement === "down") {
+			const plan = placement === "smart" ? await smartSplit(signal) : undefined;
+			let args = plan?.args ?? ["new-window", "-n", name, "-t", `${session}:`];
+			if (placement === "right" || placement === "down") {
 				args = ["split-window", placement === "right" ? "-h" : "-v", "-t", pane];
 			}
 			// tmux expands formats in -c. Escape literal hashes in filesystem paths.
@@ -265,6 +351,18 @@ export default function tmuxServices(pi: ExtensionAPI) {
 				await tmux(["set-option", "-p", "-t", target, "@pi_service_owner", pane], signal);
 				await tmux(["set-option", "-p", "-t", target, "@pi_service", name], signal);
 				await tmux(["set-option", "-p", "-t", target, "@pi_service_command", command], signal);
+				if (plan) {
+					const layout = await tmuxValue(target, "#{window_layout}", signal);
+					const expected = [...plan.region.ids, target.slice(1)].join(",");
+					const region = managedRegions(layout, plan.owned.add(target)).find(r => r.ids.join(",") === expected);
+					if (region && gridColumns(region, region.ids.length) === plan.columns) {
+						const balanced = balancedLayout(layout, region, plan.columns);
+						if (balanced !== layout) {
+							await tmux(["if-shell", "-F", "-t", target, `#{==:#{=4:window_layout},${layout.slice(0, 4)}}`,
+								`select-layout -t ${target} '${balanced}'`], signal);
+						}
+					}
+				}
 				await sendLiteral(target, command, signal);
 				await tmux(["send-keys", "-t", target, "Enter"], signal);
 			} catch (error) {
