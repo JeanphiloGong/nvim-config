@@ -52,6 +52,36 @@ export default function tmuxServices(pi: ExtensionAPI) {
 		return { session, address };
 	}
 
+	async function smartSplit(signal?: AbortSignal) {
+		const format = "#{pane_id} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_dead} #{window_zoomed_flag} #{@pi_service_owner}";
+		const layout = await tmux(["list-panes", "-t", pane, "-F", format], signal);
+		const columns = new Set<string>();
+		const rows = new Set<string>();
+		const candidates = [];
+		for (const line of layout.split("\n")) {
+			const [id, left, top, width, height, dead, zoomed, owner] = line.split(" ");
+			if (zoomed === "1") return undefined;
+			columns.add(left);
+			rows.add(top);
+			if (dead === "0" && (id === pane || owner === pane)) {
+				candidates.push({ id, width: Number(width), height: Number(height) });
+			}
+		}
+
+		// Follow gd's row/column preference, but only split our largest usable pane.
+		// Allow one cell for the divider and leave both halves readable.
+		const minWidth = 48;
+		const minHeight = 14;
+		candidates.sort((a, b) => b.width * b.height - a.width * a.height);
+		for (const { id, width, height } of candidates) {
+			const canRight = width >= 2 * minWidth + 1 && height >= minHeight;
+			const canDown = height >= 2 * minHeight + 1 && width >= minWidth;
+			if (!canRight && !canDown) continue;
+			const preferRight = rows.size > columns.size || (rows.size === columns.size && width >= 2 * height);
+			return ["split-window", canRight && (!canDown || preferRight) ? "-h" : "-v", "-t", id];
+		}
+	}
+
 	async function listServicePanes(session: string, signal?: AbortSignal) {
 		const output = await tmux(["list-panes", "-s", "-t", `${session}:`, "-F", "#{pane_id}"], signal);
 		const paneIds = output ? output.split("\n") : [];
@@ -177,20 +207,20 @@ export default function tmuxServices(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "tmux_start",
 		label: "Start in tmux",
-		description: "Start a foreground service in a new window or a pane to the right of Pi. Keep focus where it is and return the tmux address.",
+		description: "Start a foreground service with a smart split or a new window. Keep focus where it is and return the tmux address.",
 		promptSnippet: "Launch an interactive service in Pi's tmux session",
 		promptGuidelines: [
-			"Use tmux_start for requested services and watchers. Default to a named window. Use right for a side-by-side launch. Report the returned location and verify readiness separately when needed.",
+			"Use tmux_start for requested services and watchers. Default to smart placement. Use right, down or window only when explicitly requested. Report the returned location and verify readiness separately when needed.",
 		],
 		parameters: Type.Object({
 			name: Type.String({ pattern: serviceNamePattern, description: "Short service name, e.g. torigo-web" }),
 			command: Type.String({ minLength: 1, pattern: "^[^\\x00-\\x1f\\x7f]+$", description: "One line to run in the foreground in the new shell" }),
 			cwd: Type.Optional(Type.String({ description: "Service directory, relative to Pi's working directory or absolute" })),
-			placement: Type.Optional(StringEnum(["window", "right"] as const)),
+			placement: Type.Optional(StringEnum(["smart", "window", "right", "down"] as const)),
 		}),
 		annotations: { destructiveHint: true, idempotentHint: false },
 		executionMode: "sequential",
-		async execute(_id, { name, command, cwd, placement = "window" }, signal, _onUpdate, ctx) {
+		async execute(_id, { name, command, cwd, placement = "smart" }, signal, _onUpdate, ctx) {
 			const { session } = await locate(signal);
 			const directory = resolve(ctx.cwd, cwd ?? ".");
 			if (!(await stat(directory)).isDirectory()) throw new Error(`Not a directory: ${directory}`);
@@ -209,9 +239,12 @@ export default function tmuxServices(pi: ExtensionAPI) {
 			);
 			if (matches) throw new Error(`Name already in use at ${matches}. Inspect the existing service before starting another.`);
 
-			const args = placement === "right"
-				? ["split-window", "-h", "-t", pane]
-				: ["new-window", "-n", name, "-t", `${session}:`];
+			let args = ["new-window", "-n", name, "-t", `${session}:`];
+			if (placement === "smart") {
+				args = (await smartSplit(signal)) ?? args;
+			} else if (placement === "right" || placement === "down") {
+				args = ["split-window", placement === "right" ? "-h" : "-v", "-t", pane];
+			}
 			// tmux expands formats in -c. Escape literal hashes in filesystem paths.
 			const target = await tmux(
 				[
@@ -229,6 +262,7 @@ export default function tmuxServices(pi: ExtensionAPI) {
 				signal,
 			);
 			try {
+				await tmux(["set-option", "-p", "-t", target, "@pi_service_owner", pane], signal);
 				await tmux(["set-option", "-p", "-t", target, "@pi_service", name], signal);
 				await tmux(["set-option", "-p", "-t", target, "@pi_service_command", command], signal);
 				await sendLiteral(target, command, signal);

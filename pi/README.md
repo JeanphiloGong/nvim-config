@@ -1,6 +1,6 @@
 # Pi in tmux
 
-Pi reads its own tmux session, window and pane before each request. Ask it where it is, to start a service in a named window, or to start one on the right. The service runs in the foreground of its own shell and the current pane keeps focus. Switch to the service to read its output, interact with it or press `Ctrl+C`.
+Pi reads its tmux location before each request. Ask it to start a service in a pane or a named window. The service runs in the foreground of its own shell and the current pane keeps focus. Switch to the service to read its output, interact with it or press `Ctrl+C`.
 
 ## Setup
 
@@ -12,4 +12,10 @@ ln -s ~/.config/nvim/pi/extensions/tmux.ts ~/.pi/agent/extensions/tmux.ts
 ln -s ~/.tmux/plugins/tmux-agentdock/pi/agentdock.ts ~/.pi/agent/extensions/agentdock.ts
 ```
 
-The `tmux_start` tool defaults to a new window in the same session. It reports the resulting tmux address and checks for an existing window or tagged pane with the same name before launching. Service readiness can be checked separately. The extension activates when pi runs inside tmux.
+## Service placement
+
+`tmux_start` defaults to `smart`. It splits the largest usable pane in the current window belonging to Pi or a service started from this Pi pane. Like Neovim's `gd`, it favors adding a row when there are more columns, or a column when there are more rows. With equal counts it splits wide panes to the right and others down.
+
+Each half must fit at least 48 columns and 14 rows. If neither direction fits any eligible pane or the window is zoomed, Pi opens a named window in the same session. Existing layouts are not retiled. Services created before this update have no owner tag and are skipped.
+
+Explicit `right` and `down` split Pi itself without the size guard. `window` always opens a named window. The tool rejects duplicate window or service names and reports the resulting tmux address. Check service readiness separately.
