@@ -34,21 +34,66 @@ try {
 	const pane = tmux('split-window', '-h', '-P', '-F', '#{pane_id}', 'sleep 60');
 	process.env.TMUX = `${socket},0,0`;
 	process.env.TMUX_PANE = pane;
-	let tool;
+	const tools = {};
+	const events = {};
 	extension({
-		on() {}, registerCommand() {},
-		registerTool(t) { if (t.name === 'tmux_start') tool = t; },
+		on(name, handler) { events[name] = handler; }, registerCommand() {},
+		registerTool(t) { tools[t.name] = t; },
 		async exec(cmd, args) {
 			assert.equal(cmd, 'tmux');
 			const { stdout, stderr, status } = run(...args);
 			return { stdout, stderr, code: status };
 		},
 	});
-	async function start(name, placement) {
-		const result = await tool.execute('test', { name, placement, command: 'sleep 60' }, undefined, undefined, { cwd: dir });
+	const call = (name, args) => tools[name].execute('test', args, undefined, undefined, { cwd: dir });
+	async function start(name, placement, command = 'sleep 60', keepOpen = false) {
+		const result = await call('tmux_start', { name, placement, command, keepOpen });
 		return result.details.pane;
 	}
 	const sizes = () => tmux('list-panes', '-t', pane, '-F', '#{pane_width}x#{pane_height}').split('\n');
+	// A successful task stays available until read, then closes at settlement.
+	const settle = (aborted = false) => events.agent_settled({ aborted });
+	const read = name => call('tmux_read', { name });
+	const exists = id => field(id, '#{pane_id}') === id;
+	const success = await start('short', 'smart', 'echo captured');
+	const failure = await start('failed', 'window', 'exit 2');
+	const kept = await start('kept', 'window', 'echo persistent', true);
+	const live = await start('live', 'window');
+	await settle();
+	assert.ok(exists(success));
+	assert.match((await read('short')).content[0].text, /exited 0[\s\S]*captured/);
+	assert.match((await read('failed')).content[0].text, /exited 2/);
+	await read('kept');
+	await read('live');
+	await settle(true);
+	assert.ok(exists(success));
+	await read('short');
+	tmux('select-pane', '-t', success);
+	await settle();
+	assert.ok(exists(success));
+	tmux('select-pane', '-t', pane);
+	await read('short');
+	await call('tmux_restart', { name: 'short' });
+	await settle();
+	assert.ok(exists(success));
+	const unread = await start('unread', 'window', 'echo waiting');
+	const otherOwner = await start('foreign', 'window', 'echo foreign');
+	const separate = await start('separate', 'window', 'echo finished');
+	await read('foreign');
+	tmux('set-option', '-p', '-t', otherOwner, '@pi_service_owner', '%999');
+	await read('short');
+	tmux('copy-mode', '-t', success);
+	await settle();
+	assert.ok(exists(success));
+	tmux('send-keys', '-t', success, '-X', 'cancel');
+	await read('short');
+	await read('separate');
+	await settle();
+	assert.ok(!exists(success) && !exists(separate));
+	for (const id of [failure, kept, live, unread, otherOwner]) {
+		assert.ok(exists(id));
+		tmux('kill-pane', '-t', id);
+	}
 	const services = [];
 	for (let i = 1; i <= 5; i++) {
 		services.push(await start(`s${i}`));
@@ -63,14 +108,14 @@ try {
 	assert.deepEqual(sizes(), ['104x52', '104x52']);
 
 	// A different owner's service must keep its geometry.
-	const other = await start('other', 'down');
+	const other = await start('other', 'window');
 	tmux('set-option', '-p', '-t', other, '@pi_service_owner', '%999');
 	const before = field(other, geometry);
 	const local = await start('local');
 	assert.equal(field(other, geometry), before);
-	assert.equal(field(await start('full'), '#{window_name}'), 'full');
+	assert.equal(field(await start('full', 'window'), '#{window_name}'), 'full');
 	tmux('resize-pane', '-Z', '-t', pane);
-	assert.equal(field(await start('zoom'), '#{window_name}'), 'zoom');
+	assert.equal(field(await start('zoom', 'window'), '#{window_name}'), 'zoom');
 	assert.equal(field(pane, '#{window_zoomed_flag}'), '1');
 	tmux('resize-pane', '-Z', '-t', pane);
 	for (const id of [other, local, manual]) tmux('kill-pane', '-t', id);
@@ -86,7 +131,7 @@ try {
 	assert.equal(field(middle, '#{pane_active}'), '1');
 	assert.equal(field(side, geometry), '52x52 105,0');
 	assert.deepEqual(sizes(), ['52x52', '51x52', '52x52', '51x26', '51x25']);
-	console.log('Pi tmux layout checks passed');
+	console.log('Pi tmux layout and cleanup checks passed');
 } finally {
 	run('kill-server');
 	rmSync(dir, { recursive: true });

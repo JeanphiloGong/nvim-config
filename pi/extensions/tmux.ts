@@ -191,7 +191,7 @@ export default function tmuxServices(pi: ExtensionAPI) {
 			tmuxValue(servicePane, "#{pane_index}", signal),
 			tmuxValue(servicePane, "#{pane_current_command}", signal),
 			tmuxValue(servicePane, "#{pane_dead}", signal),
-			tmuxValue(servicePane, "#{pane_current_path}", signal),
+			tmuxValue(servicePane, "#{?pane_dead,#{pane_start_path},#{pane_current_path}}", signal),
 			tmuxValue(servicePane, "#{@pi_service_command}", signal),
 			tmuxValue(servicePane, location, signal),
 		]);
@@ -233,6 +233,35 @@ export default function tmuxServices(pi: ExtensionAPI) {
 		// tmux drops a trailing semicolon while parsing send-keys arguments.
 		const safeText = text.endsWith(";") ? `${text} ` : text;
 		await tmux(["send-keys", "-t", servicePane, "-l", "--", safeText], signal);
+	}
+
+	// Only collect successful jobs whose final output this Pi read during this run.
+	const completed = new Map<string, string>();
+	pi.on("agent_settled", async (event) => {
+		const pending = [...completed];
+		completed.clear();
+		if (event.aborted) return;
+		for (const [id, pid] of pending) {
+			// Check ownership, process and focus again inside tmux before removal.
+			const safe = [
+				`#{==:#{@pi_service_owner},${pane}}`, "#{@pi_temporary}", `#{==:#{pane_pid},${pid}}`,
+				"#{pane_dead}", "#{==:#{pane_dead_status},0}", "#{==:#{pane_in_mode},0}",
+				"#{==:#{&&:#{pane_active},#{window_active_sessions}},0}",
+			].reduce((a, b) => `#{&&:${a},${b}}`);
+			await tmux(["if-shell", "-F", "-t", id, safe, `kill-pane -t ${id}`]).catch(() => undefined);
+		}
+	});
+
+	async function launch(id: string, cwd: string, command: string, temporary: boolean, signal?: AbortSignal) {
+		completed.delete(id);
+		// The command must own the shell's exit status. A trailing space protects a final semicolon from tmux.
+		const shell = process.env.SHELL || "/bin/sh";
+		await tmux(["respawn-pane", "-k", "-t", id, "-c", cwd.replaceAll("#", "##"), "--",
+			shell, ...(temporary ? ["-ic", `${command} `] : ["-i"])], signal);
+		if (!temporary) {
+			await sendLiteral(id, command, signal);
+			await tmux(["send-keys", "-t", id, "Enter"], signal);
+		}
 	}
 
 	pi.on("before_agent_start", async (event) => {
@@ -297,17 +326,18 @@ export default function tmuxServices(pi: ExtensionAPI) {
 		description: "Start a foreground service with a smart split or a new window. Keep focus where it is and return the tmux address.",
 		promptSnippet: "Launch an interactive service in Pi's tmux session",
 		promptGuidelines: [
-			"Use tmux_start for requested services and watchers. Default to smart placement. Use right, down or window only when explicitly requested. Report the returned location and verify readiness separately when needed.",
+			"Use tmux_start for requested services and watchers. It uses smart placement by default and closes successful one-off tasks after Pi reads their output. Set keepOpen for persistent services, watchers and user sessions. Use placement window only when an isolated window is needed. Report the returned location and verify readiness separately when needed.",
 		],
 		parameters: Type.Object({
 			name: Type.String({ pattern: serviceNamePattern, description: "Short service name, e.g. torigo-web" }),
 			command: Type.String({ minLength: 1, pattern: "^[^\\x00-\\x1f\\x7f]+$", description: "One line to run in the foreground in the new shell" }),
 			cwd: Type.Optional(Type.String({ description: "Service directory, relative to Pi's working directory or absolute" })),
-			placement: Type.Optional(StringEnum(["smart", "window", "right", "down"] as const)),
+			keepOpen: Type.Optional(Type.Boolean({ description: "Keep the shell open after the command exits. Use for persistent services and interactive sessions." })),
+			placement: Type.Optional(StringEnum(["smart", "window"] as const)),
 		}),
 		annotations: { destructiveHint: true, idempotentHint: false },
 		executionMode: "sequential",
-		async execute(_id, { name, command, cwd, placement = "smart" }, signal, _onUpdate, ctx) {
+		async execute(_id, { name, command, cwd, placement = "smart", keepOpen = false }, signal, _onUpdate, ctx) {
 			const { session } = await locate(signal);
 			const directory = resolve(ctx.cwd, cwd ?? ".");
 			if (!(await stat(directory)).isDirectory()) throw new Error(`Not a directory: ${directory}`);
@@ -327,10 +357,7 @@ export default function tmuxServices(pi: ExtensionAPI) {
 			if (matches) throw new Error(`Name already in use at ${matches}. Inspect the existing service before starting another.`);
 
 			const plan = placement === "smart" ? await smartSplit(signal) : undefined;
-			let args = plan?.args ?? ["new-window", "-n", name, "-t", `${session}:`];
-			if (placement === "right" || placement === "down") {
-				args = ["split-window", placement === "right" ? "-h" : "-v", "-t", pane];
-			}
+			const args = plan?.args ?? ["new-window", "-n", name, "-t", `${session}:`];
 			// tmux expands formats in -c. Escape literal hashes in filesystem paths.
 			const target = await tmux(
 				[
@@ -342,8 +369,8 @@ export default function tmuxServices(pi: ExtensionAPI) {
 					"-c",
 					directory.replaceAll("#", "##"),
 					"--",
-					process.env.SHELL || "/bin/sh",
-					"-i",
+					// Keep both new windows and splits alive until output retention is configured.
+					"sleep", "30",
 				],
 				signal,
 			);
@@ -363,8 +390,12 @@ export default function tmuxServices(pi: ExtensionAPI) {
 						}
 					}
 				}
-				await sendLiteral(target, command, signal);
-				await tmux(["send-keys", "-t", target, "Enter"], signal);
+				if (!keepOpen) {
+					await tmux(["set-option", "-p", "-t", target, "@pi_temporary", "1",
+						";", "set-option", "-p", "-t", target, "remain-on-exit", "on",
+						";", "set-option", "-p", "-t", target, "remain-on-exit-format", ""], signal);
+				}
+				await launch(target, directory, command, !keepOpen, signal);
 			} catch (error) {
 				throw new Error(`Created pane ${target}. Check it before retrying: ${error}`);
 			}
@@ -388,9 +419,15 @@ export default function tmuxServices(pi: ExtensionAPI) {
 		annotations: { readOnlyHint: true, idempotentHint: true },
 		async execute(_id, { name, lines = 100 }, signal) {
 			const service = await findService(name, signal);
+			const status = service.dead ? await tmuxValue(service.pane,
+				"#{pane_dead_status} #{pane_pid} #{@pi_service_owner} #{@pi_temporary}", signal) : "";
+			const [exit, pid, owner, temporary] = status.split(" ");
 			const output = await tmux(["capture-pane", "-p", "-J", "-S", `-${lines}`, "-t", service.pane], signal);
 			const captured = truncateTail(output, { maxLines: lines, maxBytes: maxCapturedBytes });
-			const text = `Service ${name} at ${service.address}${service.dead ? " (dead)" : ""}\n\n${captured.content}`;
+			if (exit === "0" && owner === pane && temporary === "1" && /^\d+$/.test(pid) && !captured.truncated) {
+				completed.set(service.pane, pid);
+			}
+			const text = `Service ${name} at ${service.address}${service.dead ? ` (exited ${exit || "by signal"})` : ""}\n\n${captured.content}`;
 			return {
 				content: [{ type: "text", text }],
 				details: { name, pane: service.pane, lines: captured.outputLines, truncated: captured.truncated },
@@ -457,24 +494,8 @@ export default function tmuxServices(pi: ExtensionAPI) {
 		async execute(_id, { name }, signal) {
 			const service = await findService(name, signal);
 			if (!service.command) throw new Error(`Service '${name}' has no stored command. Start it again to enable restart.`);
-			await tmux(
-				[
-					"respawn-pane",
-					"-k",
-					"-c",
-					service.cwd.replaceAll("#", "##"),
-					"-t",
-					service.pane,
-					"--",
-					process.env.SHELL || "/bin/sh",
-					"-i",
-				],
-				signal,
-			);
-			await tmux(["set-option", "-p", "-t", service.pane, "@pi_service", name], signal);
-			await tmux(["set-option", "-p", "-t", service.pane, "@pi_service_command", service.command], signal);
-			await sendLiteral(service.pane, service.command, signal);
-			await tmux(["send-keys", "-t", service.pane, "Enter"], signal);
+			const temporary = await tmuxValue(service.pane, "#{@pi_temporary}", signal) === "1";
+			await launch(service.pane, service.cwd, service.command, temporary, signal);
 			const address = await tmuxValue(service.pane, location, signal);
 			return {
 				content: [{ type: "text", text: `Restarted ${name} in ${address}.` }],
