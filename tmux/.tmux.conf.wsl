@@ -3,6 +3,8 @@ set -g prefix C-a
 unbind C-b
 bind C-a send-prefix
 set -g default-terminal "screen-256color"
+set -s extended-keys on
+set -sq extended-keys-format csi-u
 set-option -sa terminal-overrides ',xterm-256color:RGB'
 # Forward tmux copies through OSC 52 to the attached terminal (including SSH).
 set -s set-clipboard on

@@ -20,6 +20,7 @@ WSL 使用 `tmux/.tmux.conf.wsl` 替换上面的配置路径。
 
 启动 tmux 后使用当前 prefix：`Ctrl-a`。Linux profile 的 AgentDock 菜单是
 `<prefix> + M`，WSL profile 使用 `<prefix> + C`；其余 agent 快捷键一致。
+WSL 也会启用扩展按键，便于 Pi 识别带修饰键的 Enter。支持 CSI u 的 tmux 会使用该格式。
 
 ## 常用快捷键
 
