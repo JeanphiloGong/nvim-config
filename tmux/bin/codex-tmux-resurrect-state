@@ -118,7 +118,7 @@ try:
             key = (fields[1], fields[2], fields[5])
             thread_id = pane_threads.get(key)
             full_command = fields[10][1:] if fields[10].startswith(":") else fields[10]
-            if re.search(r"(?:^|[ /])codex(?:\s|$)", full_command):
+            if fields[9] == "codex" or re.search(r"(?:^|[ /])codex(?:\s|$)", full_command):
                 # Do not replay an unvalidated resume command from the process list.
                 fields[10] = f":codex resume {thread_id}" if thread_id else ":"
                 body = "\t".join(fields)
